@@ -17,6 +17,8 @@ RequestExecutionLevel user
 SetCompressor /SOLID lzma
 
 ; Modern UI configuration
+!define MUI_ICON "nexacompress.ico"
+!define MUI_UNICON "nexacompress.ico"
 !define MUI_ABORTWARNING
 !define MUI_FINISHPAGE_RUN "$INSTDIR\nxc-gui.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Launch NexaCompress"
