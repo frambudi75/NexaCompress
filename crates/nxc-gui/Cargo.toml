@@ -1,0 +1,20 @@
+[package]
+name = "nxc-gui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Desktop GUI for NexaCompress"
+
+[[bin]]
+name = "nxc-gui"
+path = "src/main.rs"
+
+[dependencies]
+eframe = "0.31"
+nexacompress = { path = "../nexacompress" }
+nxc-bench = { path = "../nxc-bench" }
+rfd = "0.15"
+
+[lints]
+workspace = true

@@ -1,0 +1,13 @@
+[package]
+name = "nxc-codec"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Compression codecs, transforms, and analyzer for NexaCompress"
+
+[dependencies]
+nxc-core = { path = "../nxc-core" }
+
+[lints]
+workspace = true

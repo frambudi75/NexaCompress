@@ -1,0 +1,10 @@
+[package]
+name = "nxc-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Shared types, errors, limits, and codec/transform traits for NexaCompress"
+
+[lints]
+workspace = true

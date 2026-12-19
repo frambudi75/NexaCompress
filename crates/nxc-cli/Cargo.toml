@@ -1,0 +1,18 @@
+[package]
+name = "nxc-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Command-line interface for NexaCompress"
+
+[[bin]]
+name = "nxc"
+path = "src/main.rs"
+
+[dependencies]
+nexacompress = { path = "../nexacompress" }
+nxc-bench = { path = "../nxc-bench" }
+
+[lints]
+workspace = true

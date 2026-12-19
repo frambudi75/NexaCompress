@@ -1,0 +1,15 @@
+[package]
+name = "nxc-format"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "NXC container format reader and writer"
+
+[dependencies]
+blake3 = "1"
+crc32c = "0.6"
+nxc-core = { path = "../nxc-core" }
+
+[lints]
+workspace = true

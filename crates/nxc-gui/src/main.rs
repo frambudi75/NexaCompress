@@ -1,0 +1,278 @@
+//! Desktop GUI for NexaCompress (Windows & Linux).
+
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::{self, Receiver};
+use std::thread;
+
+use eframe::egui;
+use nexacompress::{Compressor, Limits, Profile};
+
+fn main() -> eframe::Result {
+    let options = eframe::NativeOptions {
+        viewport: egui::ViewportBuilder::default().with_inner_size([620.0, 420.0]),
+        ..Default::default()
+    };
+    eframe::run_native(
+        "NexaCompress",
+        options,
+        Box::new(|_cc| Ok(Box::new(App::default()))),
+    )
+}
+
+struct App {
+    input_path: String,
+    profile: Profile,
+    write_index: bool,
+    busy: bool,
+    output: String,
+    rx: Option<Receiver<String>>,
+}
+
+impl Default for App {
+    fn default() -> Self {
+        Self {
+            input_path: String::new(),
+            profile: Profile::Balanced,
+            write_index: false,
+            busy: false,
+            output: "Pilih file atau drag-and-drop ke jendela ini.".to_string(),
+            rx: None,
+        }
+    }
+}
+
+impl App {
+    fn start_task<F>(&mut self, ctx: &egui::Context, f: F)
+    where
+        F: FnOnce() -> String + Send + 'static,
+    {
+        let (tx, rx) = mpsc::channel();
+        self.rx = Some(rx);
+        self.busy = true;
+        self.output = "Memproses...".to_string();
+        let ctx = ctx.clone();
+        thread::spawn(move || {
+            let _ = tx.send(f());
+            ctx.request_repaint();
+        });
+    }
+}
+
+impl eframe::App for App {
+    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        if let Some(rx) = &self.rx {
+            if let Ok(msg) = rx.try_recv() {
+                self.output = msg;
+                self.busy = false;
+                self.rx = None;
+            }
+        }
+
+        // Accept drag-and-drop file onto the window.
+        let dropped = ctx.input(|i| i.raw.dropped_files.first().and_then(|f| f.path.clone()));
+        if let Some(path) = dropped {
+            self.input_path = path.display().to_string();
+        }
+
+        egui::CentralPanel::default().show(ctx, |ui| {
+            ui.heading("NexaCompress 1.0");
+            ui.add_space(6.0);
+
+            ui.horizontal(|ui| {
+                ui.label("File:");
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.input_path)
+                        .desired_width(ui.available_width() - 90.0),
+                );
+                if ui
+                    .add_enabled(!self.busy, egui::Button::new("Browse..."))
+                    .clicked()
+                    && let Some(path) = rfd::FileDialog::new().pick_file()
+                {
+                    self.input_path = path.display().to_string();
+                }
+            });
+
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                ui.label("Profile:");
+                ui.selectable_value(&mut self.profile, Profile::Fast, "Fast");
+                ui.selectable_value(&mut self.profile, Profile::Balanced, "Balanced");
+                ui.selectable_value(&mut self.profile, Profile::Max, "Max");
+                ui.separator();
+                ui.checkbox(&mut self.write_index, "Seekable index");
+            });
+
+            ui.add_space(8.0);
+            let has_path = !self.input_path.trim().is_empty();
+            ui.horizontal(|ui| {
+                let enabled = !self.busy && has_path;
+                if ui
+                    .add_enabled(enabled, egui::Button::new("Compress..."))
+                    .clicked()
+                {
+                    let src = PathBuf::from(self.input_path.trim());
+                    let default_name = format!(
+                        "{}.nxc",
+                        src.file_name().and_then(|s| s.to_str()).unwrap_or("output")
+                    );
+                    if let Some(dst) = rfd::FileDialog::new()
+                        .set_file_name(default_name)
+                        .save_file()
+                    {
+                        let profile = self.profile;
+                        let write_index = self.write_index;
+                        self.start_task(ctx, move || {
+                            run_compress(&src, &dst, profile, write_index)
+                        });
+                    }
+                }
+
+                if ui
+                    .add_enabled(enabled, egui::Button::new("Decompress..."))
+                    .clicked()
+                {
+                    let src = PathBuf::from(self.input_path.trim());
+                    let stem = src
+                        .file_stem()
+                        .and_then(|s| s.to_str())
+                        .unwrap_or("restored");
+                    if let Some(dst) = rfd::FileDialog::new().set_file_name(stem).save_file() {
+                        self.start_task(ctx, move || run_decompress(&src, &dst));
+                    }
+                }
+
+                if ui.add_enabled(enabled, egui::Button::new("Info")).clicked() {
+                    let src = PathBuf::from(self.input_path.trim());
+                    self.start_task(ctx, move || run_info(&src));
+                }
+
+                if ui.add_enabled(enabled, egui::Button::new("Test")).clicked() {
+                    let src = PathBuf::from(self.input_path.trim());
+                    self.start_task(ctx, move || run_test(&src));
+                }
+
+                if ui
+                    .add_enabled(enabled, egui::Button::new("Benchmark"))
+                    .clicked()
+                {
+                    let src = PathBuf::from(self.input_path.trim());
+                    self.start_task(ctx, move || run_benchmark(&src));
+                }
+            });
+
+            ui.add_space(10.0);
+            ui.separator();
+            egui::ScrollArea::vertical().show(ui, |ui| {
+                ui.add(
+                    egui::TextEdit::multiline(&mut self.output)
+                        .font(egui::TextStyle::Monospace)
+                        .desired_width(f32::INFINITY)
+                        .desired_rows(12)
+                        .interactive(false),
+                );
+            });
+        });
+    }
+}
+
+fn run_compress(src: &Path, dst: &Path, profile: Profile, write_index: bool) -> String {
+    let limits = Limits::default();
+    let chunk_size = limits.max_chunk_size.min(1024 * 1024);
+    let res = Compressor::with_options(limits, profile, chunk_size, write_index)
+        .and_then(|e| e.compress_file(src, dst));
+    match res {
+        Ok(s) => {
+            let pct = if s.total_uncompressed == 0 {
+                100.0
+            } else {
+                (s.total_stream_bytes as f64 / s.total_uncompressed as f64) * 100.0
+            };
+            format!(
+                "Kompresi berhasil!\nInput : {} bytes\nOutput: {} bytes ({pct:.1}%)\nChunks: {}\nFile  : {}",
+                s.total_uncompressed,
+                s.total_stream_bytes,
+                s.chunk_count,
+                dst.display()
+            )
+        }
+        Err(e) => format!("Error: {e}"),
+    }
+}
+
+fn run_decompress(src: &Path, dst: &Path) -> String {
+    let res = Compressor::new(Limits::default()).and_then(|e| e.decompress_file(src, dst));
+    match res {
+        Ok(s) => format!(
+            "Dekompresi berhasil!\nInput : {} bytes\nOutput: {} bytes\nChunks: {}\nFile  : {}",
+            s.total_stream_bytes,
+            s.total_uncompressed,
+            s.chunk_count,
+            dst.display()
+        ),
+        Err(e) => format!("Error: {e}"),
+    }
+}
+
+fn run_info(src: &Path) -> String {
+    let res = Compressor::new(Limits::default()).and_then(|e| e.inspect_file(src));
+    match res {
+        Ok(i) => format!(
+            "Format        : {}.{}\nChunks        : {}\nUncompressed  : {} bytes\nPayload       : {} bytes\nMax chunk size: {} bytes\nBLAKE3 digest : {}\nSeekable index: {}",
+            i.header.format_major,
+            i.header.format_minor,
+            i.chunk_count,
+            i.total_uncompressed,
+            i.total_payload_bytes,
+            i.header.max_chunk_size,
+            i.has_digest,
+            i.has_index,
+        ),
+        Err(e) => format!("Error: {e}"),
+    }
+}
+
+fn run_test(src: &Path) -> String {
+    let res = Compressor::new(Limits::default()).and_then(|e| e.test_file(src));
+    match res {
+        Ok(s) => format!(
+            "Integritas OK!\nChunks      : {}\nUncompressed: {} bytes",
+            s.chunk_count, s.total_uncompressed
+        ),
+        Err(e) => format!("GAGAL: {e}"),
+    }
+}
+
+fn run_benchmark(src: &Path) -> String {
+    let data = match std::fs::read(src) {
+        Ok(d) => d,
+        Err(e) => return format!("Error: {e}"),
+    };
+    match nxc_bench::benchmark_bytes(&data, 3) {
+        Ok(r) => {
+            let mut out = format!(
+                "Input : {} bytes\nBLAKE3: {}\nReps  : {}\n\n",
+                r.input_bytes, r.input_blake3, r.repetitions
+            );
+            for row in r.rows {
+                let pct = if r.input_bytes == 0 {
+                    100.0
+                } else {
+                    (row.compressed_bytes as f64 / r.input_bytes as f64) * 100.0
+                };
+                out.push_str(&format!(
+                    "{:<8?} {:>10} bytes ({:>5.1}%)  enc {:>6.2} MiB/s  dec {:>6.2} MiB/s\n",
+                    row.profile,
+                    row.compressed_bytes,
+                    pct,
+                    nxc_bench::mib_per_sec(r.input_bytes, row.encode_time),
+                    nxc_bench::mib_per_sec(r.input_bytes, row.decode_time),
+                ));
+            }
+            out
+        }
+        Err(e) => format!("Error: {e}"),
+    }
+}

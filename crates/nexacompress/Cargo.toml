@@ -1,0 +1,18 @@
+[package]
+name = "nexacompress"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Lossless, resource-bounded compression library"
+
+[dependencies]
+nxc-core = { path = "../nxc-core" }
+nxc-format = { path = "../nxc-format" }
+nxc-codec = { path = "../nxc-codec" }
+
+[dev-dependencies]
+crc32c = "0.6"
+
+[lints]
+workspace = true
