@@ -3,15 +3,18 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver};
 use std::thread;
+use std::time::{Duration, Instant};
 
 use eframe::egui;
 use nexacompress::{CancelToken, Compressor, Limits, Profile, ResourcePolicy};
 
 fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default().with_inner_size([620.0, 420.0]),
+        viewport: egui::ViewportBuilder::default().with_inner_size([620.0, 440.0]),
         ..Default::default()
     };
     eframe::run_native(
@@ -29,6 +32,9 @@ struct App {
     output: String,
     rx: Option<Receiver<String>>,
     cancel: Option<CancelToken>,
+    progress_bytes: Arc<AtomicU64>,
+    total_bytes: u64,
+    started_at: Option<Instant>,
 }
 
 impl Default for App {
@@ -41,23 +47,35 @@ impl Default for App {
             output: "Pilih file atau drag-and-drop ke jendela ini.".to_string(),
             rx: None,
             cancel: None,
+            progress_bytes: Arc::new(AtomicU64::new(0)),
+            total_bytes: 0,
+            started_at: None,
         }
     }
 }
 
 impl App {
-    fn start_task<F>(&mut self, ctx: &egui::Context, cancel: Option<CancelToken>, f: F)
-    where
-        F: FnOnce() -> String + Send + 'static,
+    fn start_task<F>(
+        &mut self,
+        ctx: &egui::Context,
+        cancel: Option<CancelToken>,
+        total_bytes: u64,
+        f: F,
+    ) where
+        F: FnOnce(Arc<AtomicU64>) -> String + Send + 'static,
     {
         let (tx, rx) = mpsc::channel();
+        let progress = Arc::new(AtomicU64::new(0));
         self.rx = Some(rx);
         self.cancel = cancel;
+        self.progress_bytes = Arc::clone(&progress);
+        self.total_bytes = total_bytes;
+        self.started_at = Some(Instant::now());
         self.busy = true;
         self.output = "Memproses...".to_string();
         let ctx = ctx.clone();
         thread::spawn(move || {
-            let _ = tx.send(f());
+            let _ = tx.send(f(progress));
             ctx.request_repaint();
         });
     }
@@ -72,14 +90,18 @@ impl eframe::App for App {
                     self.busy = false;
                     self.rx = None;
                     self.cancel = None;
+                    self.started_at = None;
                 }
                 Err(mpsc::TryRecvError::Disconnected) => {
                     self.output = "Error: proses terhenti tiba-tiba.".to_string();
                     self.busy = false;
                     self.rx = None;
                     self.cancel = None;
+                    self.started_at = None;
                 }
-                Err(mpsc::TryRecvError::Empty) => {}
+                Err(mpsc::TryRecvError::Empty) => {
+                    ctx.request_repaint_after(Duration::from_millis(100));
+                }
             }
         }
 
@@ -102,9 +124,10 @@ impl eframe::App for App {
                 if ui
                     .add_enabled(!self.busy, egui::Button::new("Browse..."))
                     .clicked()
-                    && let Some(path) = rfd::FileDialog::new().pick_file()
                 {
-                    self.input_path = path.display().to_string();
+                    if let Some(path) = rfd::FileDialog::new().pick_file() {
+                        self.input_path = path.display().to_string();
+                    }
                 }
             });
 
@@ -137,10 +160,11 @@ impl eframe::App for App {
                     {
                         let profile = self.profile;
                         let write_index = self.write_index;
+                        let total = std::fs::metadata(&src).map(|m| m.len()).unwrap_or(0);
                         let token = CancelToken::new();
                         let t_clone = token.clone();
-                        self.start_task(ctx, Some(token), move || {
-                            run_compress(&src, &dst, profile, write_index, &t_clone)
+                        self.start_task(ctx, Some(token), total, move |prog| {
+                            run_compress(&src, &dst, profile, write_index, &t_clone, &prog)
                         });
                     }
                 }
@@ -157,20 +181,20 @@ impl eframe::App for App {
                     if let Some(dst) = rfd::FileDialog::new().set_file_name(stem).save_file() {
                         let token = CancelToken::new();
                         let t_clone = token.clone();
-                        self.start_task(ctx, Some(token), move || {
-                            run_decompress(&src, &dst, &t_clone)
+                        self.start_task(ctx, Some(token), 0, move |prog| {
+                            run_decompress(&src, &dst, &t_clone, &prog)
                         });
                     }
                 }
 
                 if ui.add_enabled(enabled, egui::Button::new("Info")).clicked() {
                     let src = PathBuf::from(self.input_path.trim());
-                    self.start_task(ctx, None, move || run_info(&src));
+                    self.start_task(ctx, None, 0, move |_| run_info(&src));
                 }
 
                 if ui.add_enabled(enabled, egui::Button::new("Test")).clicked() {
                     let src = PathBuf::from(self.input_path.trim());
-                    self.start_task(ctx, None, move || run_test(&src));
+                    self.start_task(ctx, None, 0, move |_| run_test(&src));
                 }
 
                 if ui
@@ -178,7 +202,7 @@ impl eframe::App for App {
                     .clicked()
                 {
                     let src = PathBuf::from(self.input_path.trim());
-                    self.start_task(ctx, None, move || run_benchmark(&src));
+                    self.start_task(ctx, None, 0, move |_| run_benchmark(&src));
                 }
 
                 if self.busy {
@@ -190,7 +214,30 @@ impl eframe::App for App {
                 }
             });
 
-            ui.add_space(10.0);
+            if self.busy {
+                ui.add_space(6.0);
+                let done = self.progress_bytes.load(Ordering::Relaxed);
+                let secs = self
+                    .started_at
+                    .map(|t| t.elapsed().as_secs_f32())
+                    .unwrap_or(0.0);
+                if self.total_bytes > 0 {
+                    let frac = (done as f32 / self.total_bytes as f32).clamp(0.0, 1.0);
+                    ui.add(egui::ProgressBar::new(frac).show_percentage().text(format!(
+                        "{:.1} / {:.1} MiB ({:.0}%) - {secs:.1}s",
+                        done as f64 / (1024.0 * 1024.0),
+                        self.total_bytes as f64 / (1024.0 * 1024.0),
+                        frac * 100.0
+                    )));
+                } else {
+                    ui.label(format!(
+                        "Memproses {:.1} MiB ({secs:.1}s)...",
+                        done as f64 / (1024.0 * 1024.0)
+                    ));
+                }
+            }
+
+            ui.add_space(8.0);
             ui.separator();
             egui::ScrollArea::vertical().show(ui, |ui| {
                 ui.add(
@@ -211,7 +258,9 @@ fn run_compress(
     profile: Profile,
     write_index: bool,
     cancel: &CancelToken,
+    progress: &AtomicU64,
 ) -> String {
+    let t0 = Instant::now();
     let limits = Limits::for_policy(ResourcePolicy::Normal);
     let chunk_size = limits.max_chunk_size.min(1024 * 1024);
     let res = Compressor::with_options(limits, profile, chunk_size, write_index).and_then(|e| {
@@ -219,11 +268,12 @@ fn run_compress(
         let orig = src_file.metadata().ok().map(|m| m.len());
         let tmp = dst.with_extension("nxc.tmp");
         let out_file = std::fs::File::create(&tmp)?;
-        let r = e.compress_reader_with_cancel(
+        let r = e.compress_reader_with_progress(
             std::io::BufReader::new(src_file),
             std::io::BufWriter::new(out_file),
             orig,
             Some(cancel),
+            Some(progress),
         );
         match r {
             Ok(s) => {
@@ -244,7 +294,8 @@ fn run_compress(
                 (s.total_stream_bytes as f64 / s.total_uncompressed as f64) * 100.0
             };
             format!(
-                "Kompresi berhasil!\nInput : {} bytes\nOutput: {} bytes ({pct:.1}%)\nChunks: {}\nFile  : {}",
+                "Kompresi berhasil ({:.2}s)!\nInput : {} bytes\nOutput: {} bytes ({pct:.1}%)\nChunks: {}\nFile  : {}",
+                t0.elapsed().as_secs_f64(),
                 s.total_uncompressed,
                 s.total_stream_bytes,
                 s.chunk_count,
@@ -255,16 +306,18 @@ fn run_compress(
     }
 }
 
-fn run_decompress(src: &Path, dst: &Path, cancel: &CancelToken) -> String {
+fn run_decompress(src: &Path, dst: &Path, cancel: &CancelToken, progress: &AtomicU64) -> String {
+    let t0 = Instant::now();
     let limits = Limits::for_policy(ResourcePolicy::Normal);
     let res = Compressor::new(limits).and_then(|e| {
         let src_file = std::fs::File::open(src)?;
         let tmp = dst.with_extension("tmp");
         let out_file = std::fs::File::create(&tmp)?;
-        let r = e.decompress_reader_with_cancel(
+        let r = e.decompress_reader_with_progress(
             std::io::BufReader::new(src_file),
             std::io::BufWriter::new(out_file),
             Some(cancel),
+            Some(progress),
         );
         match r {
             Ok(s) => {
@@ -279,7 +332,8 @@ fn run_decompress(src: &Path, dst: &Path, cancel: &CancelToken) -> String {
     });
     match res {
         Ok(s) => format!(
-            "Dekompresi berhasil!\nInput : {} bytes\nOutput: {} bytes\nChunks: {}\nFile  : {}",
+            "Dekompresi berhasil ({:.2}s)!\nInput : {} bytes\nOutput: {} bytes\nChunks: {}\nFile  : {}",
+            t0.elapsed().as_secs_f64(),
             s.total_stream_bytes,
             s.total_uncompressed,
             s.chunk_count,

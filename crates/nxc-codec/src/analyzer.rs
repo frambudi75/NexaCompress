@@ -132,6 +132,11 @@ pub fn select_best_pipeline(
         return Ok((best_transform, best_tparams, best_codec, best_cparams));
     }
 
+    let features = analyze_sample(chunk);
+    if features.entropy > 7.95 && features.run_ratio < 0.02 {
+        return Ok((best_transform, best_tparams, best_codec, best_cparams));
+    }
+
     let mut transformed = Vec::new();
     let mut cand_payload = Vec::new();
     let transforms: &[(&dyn Transform, &[u8])] =

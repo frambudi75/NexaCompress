@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::fs::{File, OpenOptions};
 use std::io::{BufReader, BufWriter, Read, Seek, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 
 use nxc_codec::{decode_with_id, inverse_transform_with_id, select_best_pipeline};
@@ -121,10 +122,22 @@ impl Compressor {
     /// Compresses `reader` into `writer` with cooperative cancellation support.
     pub fn compress_reader_with_cancel<R: Read, W: Write>(
         &self,
+        reader: R,
+        writer: W,
+        declared_original_size: Option<u64>,
+        cancel: Option<&CancelToken>,
+    ) -> Result<StreamStats> {
+        self.compress_reader_with_progress(reader, writer, declared_original_size, cancel, None)
+    }
+
+    /// Compresses `reader` into `writer` with cancellation and atomic byte-progress reporting.
+    pub fn compress_reader_with_progress<R: Read, W: Write>(
+        &self,
         mut reader: R,
         writer: W,
         declared_original_size: Option<u64>,
         cancel: Option<&CancelToken>,
+        progress_bytes: Option<&AtomicU64>,
     ) -> Result<StreamStats> {
         let (workers, queue_cap) = self.plan_pipeline()?;
         let mut out = StreamWriter::new(writer, self.chunk_size, declared_original_size, true)?;
@@ -152,6 +165,9 @@ impl Compressor {
                     &best_payload,
                     chunk,
                 )?;
+                if let Some(p) = progress_bytes {
+                    p.fetch_add(chunk.len() as u64, Ordering::Relaxed);
+                }
             }
             return out.finish();
         }
@@ -225,6 +241,9 @@ impl Compressor {
                         reorder.remove(&next_seq)
                     {
                         out.write_chunk(codec, transform, &cparams, &tparams, &payload, &raw)?;
+                        if let Some(p) = progress_bytes {
+                            p.fetch_add(raw.len() as u64, Ordering::Relaxed);
+                        }
                         next_seq += 1;
                     }
                 }
@@ -239,6 +258,9 @@ impl Compressor {
                     reorder.remove(&next_seq)
                 {
                     out.write_chunk(codec, transform, &cparams, &tparams, &payload, &raw)?;
+                    if let Some(p) = progress_bytes {
+                        p.fetch_add(raw.len() as u64, Ordering::Relaxed);
+                    }
                     next_seq += 1;
                 }
             }
@@ -261,8 +283,19 @@ impl Compressor {
     pub fn decompress_reader_with_cancel<R: Read, W: Write>(
         &self,
         reader: R,
+        writer: W,
+        cancel: Option<&CancelToken>,
+    ) -> Result<StreamStats> {
+        self.decompress_reader_with_progress(reader, writer, cancel, None)
+    }
+
+    /// Decompresses `reader` into `writer` with cancellation and atomic byte-progress reporting.
+    pub fn decompress_reader_with_progress<R: Read, W: Write>(
+        &self,
+        reader: R,
         mut writer: W,
         cancel: Option<&CancelToken>,
+        progress_bytes: Option<&AtomicU64>,
     ) -> Result<StreamStats> {
         let (workers, queue_cap) = self.plan_pipeline()?;
         let mut stream = StreamReader::open(reader, &self.limits)?;
@@ -274,6 +307,9 @@ impl Compressor {
                 decode_chunk_record(&chunk, &mut decoded)?;
                 stream.update_digest(&decoded);
                 writer.write_all(&decoded)?;
+                if let Some(p) = progress_bytes {
+                    p.fetch_add(decoded.len() as u64, Ordering::Relaxed);
+                }
             }
             writer.flush()?;
             return stream.finish();
@@ -324,6 +360,9 @@ impl Compressor {
                     while let Some(buf) = reorder.remove(&next_seq) {
                         stream_ref.update_digest(&buf);
                         writer.write_all(&buf)?;
+                        if let Some(p) = progress_bytes {
+                            p.fetch_add(buf.len() as u64, Ordering::Relaxed);
+                        }
                         next_seq += 1;
                     }
                 }
@@ -337,6 +376,9 @@ impl Compressor {
                 while let Some(buf) = reorder.remove(&next_seq) {
                     stream_ref.update_digest(&buf);
                     writer.write_all(&buf)?;
+                    if let Some(p) = progress_bytes {
+                        p.fetch_add(buf.len() as u64, Ordering::Relaxed);
+                    }
                     next_seq += 1;
                 }
             }
