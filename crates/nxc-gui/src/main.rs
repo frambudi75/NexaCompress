@@ -16,35 +16,81 @@ fn main() -> eframe::Result {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_inner_size([680.0, 500.0])
-            .with_min_inner_size([540.0, 400.0]),
+            .with_inner_size([660.0, 480.0])
+            .with_min_inner_size([520.0, 380.0]),
         ..Default::default()
     };
     eframe::run_native(
         "NexaCompress",
         options,
         Box::new(move |cc| {
-            apply_theme(&cc.egui_ctx);
-            Ok(Box::new(App::from_args(&cc.egui_ctx, &args)))
+            let dark = matches!(cc.egui_ctx.theme(), egui::Theme::Dark);
+            apply_theme(&cc.egui_ctx, dark);
+            Ok(Box::new(App::from_args(&cc.egui_ctx, &args, dark)))
         }),
     )
 }
 
-fn apply_theme(ctx: &egui::Context) {
-    ctx.set_theme(egui::Theme::Dark);
-    let mut visuals = egui::Visuals::dark();
-    visuals.panel_fill = Color32::from_rgb(15, 23, 42);
-    visuals.window_fill = Color32::from_rgb(15, 23, 42);
-    visuals.extreme_bg_color = Color32::from_rgb(11, 17, 32);
-    visuals.override_text_color = Some(Color32::from_rgb(226, 232, 240));
-    visuals.widgets.inactive.bg_fill = Color32::from_rgb(30, 41, 59);
-    visuals.widgets.inactive.weak_bg_fill = Color32::from_rgb(30, 41, 59);
-    visuals.widgets.hovered.bg_fill = Color32::from_rgb(51, 65, 85);
-    visuals.widgets.active.bg_fill = Color32::from_rgb(2, 132, 199);
-    visuals.selection.bg_fill = Color32::from_rgb(2, 132, 199);
-    visuals.widgets.inactive.corner_radius = CornerRadius::same(6);
-    visuals.widgets.hovered.corner_radius = CornerRadius::same(6);
-    visuals.widgets.active.corner_radius = CornerRadius::same(6);
+#[derive(Clone, Copy)]
+struct Palette {
+    bg: Color32,
+    surface: Color32,
+    border: Color32,
+    text: Color32,
+    muted: Color32,
+    accent: Color32,
+    danger: Color32,
+}
+
+fn palette(dark: bool) -> Palette {
+    if dark {
+        Palette {
+            bg: Color32::from_rgb(24, 24, 27),
+            surface: Color32::from_rgb(39, 39, 42),
+            border: Color32::from_rgb(63, 63, 70),
+            text: Color32::from_rgb(244, 244, 245),
+            muted: Color32::from_rgb(161, 161, 170),
+            accent: Color32::from_rgb(15, 108, 189),
+            danger: Color32::from_rgb(185, 28, 28),
+        }
+    } else {
+        Palette {
+            bg: Color32::from_rgb(244, 244, 245),
+            surface: Color32::WHITE,
+            border: Color32::from_rgb(212, 212, 216),
+            text: Color32::from_rgb(24, 24, 27),
+            muted: Color32::from_rgb(82, 82, 91),
+            accent: Color32::from_rgb(15, 108, 189),
+            danger: Color32::from_rgb(185, 28, 28),
+        }
+    }
+}
+
+fn apply_theme(ctx: &egui::Context, dark: bool) {
+    let p = palette(dark);
+    ctx.set_theme(if dark {
+        egui::Theme::Dark
+    } else {
+        egui::Theme::Light
+    });
+    let mut visuals = if dark {
+        egui::Visuals::dark()
+    } else {
+        egui::Visuals::light()
+    };
+    visuals.panel_fill = p.bg;
+    visuals.window_fill = p.bg;
+    visuals.extreme_bg_color = p.surface;
+    visuals.override_text_color = Some(p.text);
+    visuals.widgets.inactive.bg_fill = p.surface;
+    visuals.widgets.inactive.weak_bg_fill = p.surface;
+    visuals.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, p.border);
+    visuals.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, p.accent);
+    visuals.widgets.active.bg_fill = p.accent;
+    visuals.selection.bg_fill = p.accent;
+    visuals.widgets.inactive.corner_radius = CornerRadius::same(4);
+    visuals.widgets.hovered.corner_radius = CornerRadius::same(4);
+    visuals.widgets.active.corner_radius = CornerRadius::same(4);
     ctx.set_visuals(visuals);
 
     let mut style = (*ctx.style()).clone();
@@ -53,13 +99,20 @@ fn apply_theme(ctx: &egui::Context) {
     ctx.set_style(style);
 }
 
+enum ResultState {
+    Empty,
+    Success(String),
+    Error(String),
+}
+
 struct App {
     input_path: String,
     profile: Profile,
     write_index: bool,
+    dark_mode: bool,
     busy: bool,
-    output: String,
-    rx: Option<Receiver<String>>,
+    result: ResultState,
+    rx: Option<Receiver<Result<String, String>>>,
     cancel: Option<CancelToken>,
     progress_bytes: Arc<AtomicU64>,
     total_bytes: u64,
@@ -68,13 +121,14 @@ struct App {
 }
 
 impl App {
-    fn from_args(ctx: &egui::Context, args: &[String]) -> Self {
+    fn from_args(ctx: &egui::Context, args: &[String], dark_mode: bool) -> Self {
         let mut app = Self {
             input_path: String::new(),
             profile: Profile::Balanced,
             write_index: false,
+            dark_mode,
             busy: false,
-            output: "Pilih file/folder atau drag-and-drop ke jendela ini.".to_string(),
+            result: ResultState::Empty,
             rx: None,
             cancel: None,
             progress_bytes: Arc::new(AtomicU64::new(0)),
@@ -105,7 +159,7 @@ impl App {
         total_bytes: u64,
         f: F,
     ) where
-        F: FnOnce(Arc<AtomicU64>) -> String + Send + 'static,
+        F: FnOnce(Arc<AtomicU64>) -> Result<String, String> + Send + 'static,
     {
         let (tx, rx) = mpsc::channel();
         let progress = Arc::new(AtomicU64::new(0));
@@ -115,7 +169,6 @@ impl App {
         self.total_bytes = total_bytes;
         self.started_at = Some(Instant::now());
         self.busy = true;
-        self.output = "Memproses...".to_string();
         let ctx = ctx.clone();
         thread::spawn(move || {
             let _ = tx.send(f(progress));
@@ -156,15 +209,22 @@ impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         if let Some(rx) = &self.rx {
             match rx.try_recv() {
-                Ok(msg) => {
-                    self.output = msg;
+                Ok(Ok(msg)) => {
+                    self.result = ResultState::Success(msg);
+                    self.busy = false;
+                    self.rx = None;
+                    self.cancel = None;
+                    self.started_at = None;
+                }
+                Ok(Err(err)) => {
+                    self.result = ResultState::Error(err);
                     self.busy = false;
                     self.rx = None;
                     self.cancel = None;
                     self.started_at = None;
                 }
                 Err(mpsc::TryRecvError::Disconnected) => {
-                    self.output = "Error: proses terhenti tiba-tiba.".to_string();
+                    self.result = ResultState::Error("Proses terhenti tiba-tiba.".to_string());
                     self.busy = false;
                     self.rx = None;
                     self.cancel = None;
@@ -181,198 +241,203 @@ impl eframe::App for App {
             self.input_path = path.display().to_string();
         }
 
+        let p = palette(self.dark_mode);
+
         egui::CentralPanel::default()
-            .frame(
-                Frame::new()
-                    .fill(Color32::from_rgb(15, 23, 42))
-                    .inner_margin(Margin::same(16)),
-            )
+            .frame(Frame::new().fill(p.bg).inner_margin(Margin::same(16)))
             .show(ctx, |ui| {
-                // Header
+                // Top bar: title + theme toggle + Explorer context menu
                 ui.horizontal(|ui| {
                     ui.label(
                         RichText::new("NexaCompress")
-                            .size(21.0)
+                            .size(18.0)
                             .strong()
-                            .color(Color32::WHITE),
+                            .color(p.text),
                     );
-                    ui.label(
-                        RichText::new("v0.9")
-                            .size(12.0)
-                            .color(Color32::from_rgb(56, 189, 248)),
-                    );
+                    ui.label(RichText::new("0.9").size(12.0).color(p.muted));
+
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        let label = if self.context_menu_installed {
-                            "Klik Kanan: Aktif (Hapus)"
+                        let theme_label = if self.dark_mode { "Light" } else { "Dark" };
+                        if ui.button(theme_label).clicked() {
+                            self.dark_mode = !self.dark_mode;
+                            apply_theme(ctx, self.dark_mode);
+                        }
+                        let ctx_label = if self.context_menu_installed {
+                            "Menu Klik Kanan: Aktif"
                         } else {
-                            "Pasang Menu Klik Kanan"
+                            "Pasang Klik Kanan"
                         };
-                        if ui.button(label).clicked() {
+                        if ui.button(ctx_label).clicked() {
                             match toggle_context_menu(self.context_menu_installed) {
-                                Ok(new_state) => {
-                                    self.context_menu_installed = new_state;
-                                    self.output = if new_state {
-                                        "Menu klik kanan Windows Explorer berhasil dipasang."
-                                            .to_string()
+                                Ok(state) => {
+                                    self.context_menu_installed = state;
+                                    self.result = ResultState::Success(if state {
+                                        "Menu klik kanan Windows Explorer aktif.".to_string()
                                     } else {
-                                        "Menu klik kanan Windows Explorer berhasil dihapus."
-                                            .to_string()
-                                    };
+                                        "Menu klik kanan Windows Explorer dihapus.".to_string()
+                                    });
                                 }
-                                Err(err) => self.output = format!("Error: {err}"),
+                                Err(err) => self.result = ResultState::Error(err),
                             }
                         }
                     });
                 });
 
-                ui.add_space(6.0);
+                ui.separator();
 
-                // Source card
-                card_frame().show(ui, |ui| {
-                    ui.set_width(ui.available_width());
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new("Sumber").strong());
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            let trimmed = self.input_path.trim();
-                            if !trimmed.is_empty() {
-                                let p = Path::new(trimmed);
-                                let badge = if p.is_dir() {
-                                    "Folder".to_string()
-                                } else if let Ok(m) = std::fs::metadata(p) {
-                                    format!("File • {:.2} MiB", m.len() as f64 / (1024.0 * 1024.0))
-                                } else {
-                                    "Path belum ditemukan".to_string()
-                                };
-                                ui.label(
-                                    RichText::new(badge)
-                                        .size(11.5)
-                                        .color(Color32::from_rgb(148, 163, 184)),
-                                );
-                            }
-                        });
-                    });
-                    ui.horizontal(|ui| {
-                        ui.add(
-                            egui::TextEdit::singleline(&mut self.input_path)
-                                .hint_text("Seret file/folder ke sini atau pilih lewat tombol...")
-                                .desired_width(ui.available_width() - 165.0),
-                        );
-                        if ui
-                            .add_enabled(!self.busy, egui::Button::new("File..."))
-                            .clicked()
-                        {
-                            if let Some(path) = rfd::FileDialog::new().pick_file() {
-                                self.input_path = path.display().to_string();
-                            }
+                // Source picker row (flat, full width)
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new("Sumber:").strong().color(p.text));
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.input_path)
+                            .hint_text("Seret file atau folder ke sini...")
+                            .desired_width(ui.available_width() - 155.0),
+                    );
+                    if ui
+                        .add_enabled(!self.busy, egui::Button::new("File..."))
+                        .clicked()
+                    {
+                        if let Some(path) = rfd::FileDialog::new().pick_file() {
+                            self.input_path = path.display().to_string();
                         }
-                        if ui
-                            .add_enabled(!self.busy, egui::Button::new("Folder..."))
-                            .clicked()
-                        {
-                            if let Some(path) = rfd::FileDialog::new().pick_folder() {
-                                self.input_path = path.display().to_string();
-                            }
+                    }
+                    if ui
+                        .add_enabled(!self.busy, egui::Button::new("Folder..."))
+                        .clicked()
+                    {
+                        if let Some(path) = rfd::FileDialog::new().pick_folder() {
+                            self.input_path = path.display().to_string();
                         }
-                    });
+                    }
                 });
 
-                // Options & Actions card
-                card_frame().show(ui, |ui| {
-                    ui.set_width(ui.available_width());
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new("Profil:").strong());
-                        ui.selectable_value(&mut self.profile, Profile::Fast, "Fast");
-                        ui.selectable_value(&mut self.profile, Profile::Balanced, "Balanced");
-                        ui.selectable_value(&mut self.profile, Profile::Max, "Max");
-                        ui.separator();
-                        ui.checkbox(&mut self.write_index, "Seekable index");
-                    });
-
-                    ui.add_space(4.0);
-                    let has_path = !self.input_path.trim().is_empty();
-                    let enabled = !self.busy && has_path;
-
-                    ui.horizontal(|ui| {
-                        let compress_btn = egui::Button::new(
-                            RichText::new("Compress...").strong().color(Color32::WHITE),
+                // Source info line
+                let trimmed_owned = self.input_path.trim().to_string();
+                let trimmed = trimmed_owned.as_str();
+                let source_summary = if trimmed.is_empty() {
+                    "Belum ada file atau folder dipilih.".to_string()
+                } else {
+                    let path = Path::new(trimmed);
+                    if path.is_dir() {
+                        "Folder siap dikompres menjadi arsip .nxc".to_string()
+                    } else if let Ok(m) = std::fs::metadata(path) {
+                        format!(
+                            "File ({:.2} MiB / {} bytes)",
+                            m.len() as f64 / (1024.0 * 1024.0),
+                            m.len()
                         )
-                        .fill(Color32::from_rgb(2, 132, 199));
-                        if ui.add_enabled(enabled, compress_btn).clicked() {
-                            let src = PathBuf::from(self.input_path.trim());
-                            let base = src.file_name().and_then(|s| s.to_str()).unwrap_or("output");
-                            if let Some(dst) = rfd::FileDialog::new()
-                                .set_file_name(format!("{base}.nxc"))
-                                .save_file()
-                            {
-                                self.launch_compress(ctx, src, dst);
-                            }
-                        }
+                    } else {
+                        "Path tidak ditemukan di disk.".to_string()
+                    }
+                };
+                ui.label(RichText::new(source_summary).size(12.0).color(p.muted));
 
-                        if ui
-                            .add_enabled(enabled, egui::Button::new("Extract..."))
-                            .clicked()
-                        {
-                            let src = PathBuf::from(self.input_path.trim());
-                            let is_tar = Compressor::new(Limits::default())
-                                .and_then(|e| e.is_tar_archive(&src))
-                                .unwrap_or(false);
-                            if is_tar {
-                                if let Some(dst_dir) = rfd::FileDialog::new().pick_folder() {
-                                    let token = CancelToken::new();
-                                    let t_clone = token.clone();
-                                    self.start_task(ctx, Some(token), 0, move |prog| {
-                                        run_decompress_dir(&src, &dst_dir, &t_clone, &prog)
-                                    });
-                                }
-                            } else {
-                                let stem = src
-                                    .file_stem()
-                                    .and_then(|s| s.to_str())
-                                    .unwrap_or("restored");
-                                if let Some(dst) =
-                                    rfd::FileDialog::new().set_file_name(stem).save_file()
-                                {
-                                    let token = CancelToken::new();
-                                    let t_clone = token.clone();
-                                    self.start_task(ctx, Some(token), 0, move |prog| {
-                                        run_decompress(&src, &dst, &t_clone, &prog)
-                                    });
-                                }
-                            }
-                        }
+                ui.add_space(4.0);
 
-                        ui.separator();
-
-                        if ui.add_enabled(enabled, egui::Button::new("Info")).clicked() {
-                            let src = PathBuf::from(self.input_path.trim());
-                            self.start_task(ctx, None, 0, move |_| run_info(&src));
-                        }
-                        if ui.add_enabled(enabled, egui::Button::new("Test")).clicked() {
-                            let src = PathBuf::from(self.input_path.trim());
-                            self.start_task(ctx, None, 0, move |_| run_test(&src));
-                        }
-                        if ui
-                            .add_enabled(enabled, egui::Button::new("Benchmark"))
-                            .clicked()
-                        {
-                            let src = PathBuf::from(self.input_path.trim());
-                            self.start_task(ctx, None, 0, move |_| run_benchmark(&src));
-                        }
-
-                        if self.busy {
-                            if let Some(token) = &self.cancel {
-                                let cancel_btn = egui::Button::new(
-                                    RichText::new("Cancel").color(Color32::WHITE),
-                                )
-                                .fill(Color32::from_rgb(185, 28, 28));
-                                if ui.add(cancel_btn).clicked() {
-                                    token.cancel();
-                                }
-                            }
-                        }
-                    });
+                // Profile strip + primary action bar
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new("Profil:").strong().color(p.text));
+                    ui.selectable_value(&mut self.profile, Profile::Fast, "Fast");
+                    ui.selectable_value(&mut self.profile, Profile::Balanced, "Balanced");
+                    ui.selectable_value(&mut self.profile, Profile::Max, "Max");
+                    ui.separator();
+                    ui.checkbox(&mut self.write_index, "Seekable index");
                 });
 
+                let profile_hint = match self.profile {
+                    Profile::Fast => "Fast: paling cepat (RLE / LZ 1-slot), lewati file terkompresi.",
+                    Profile::Balanced => {
+                        "Balanced: kompromi ukuran & kecepatan (LZ + Huffman, default)."
+                    }
+                    Profile::Max => "Max: pencarian terdalam (LZ lazy + rANS + Delta/Shuffle).",
+                };
+                ui.label(RichText::new(profile_hint).size(12.0).color(p.muted));
+
+                ui.add_space(4.0);
+                let has_path = !trimmed.is_empty();
+                let enabled = !self.busy && has_path;
+
+                ui.horizontal(|ui| {
+                    let compress_btn = egui::Button::new(
+                        RichText::new("Compress...").strong().color(Color32::WHITE),
+                    )
+                    .fill(p.accent);
+                    if ui.add_enabled(enabled, compress_btn).clicked() {
+                        let src = PathBuf::from(trimmed);
+                        let base = src.file_name().and_then(|s| s.to_str()).unwrap_or("output");
+                        if let Some(dst) = rfd::FileDialog::new()
+                            .set_file_name(format!("{base}.nxc"))
+                            .save_file()
+                        {
+                            self.launch_compress(ctx, src, dst);
+                        }
+                    }
+
+                    if ui
+                        .add_enabled(enabled, egui::Button::new("Extract..."))
+                        .clicked()
+                    {
+                        let src = PathBuf::from(trimmed);
+                        let is_tar = Compressor::new(Limits::default())
+                            .and_then(|e| e.is_tar_archive(&src))
+                            .unwrap_or(false);
+                        if is_tar {
+                            if let Some(dst_dir) = rfd::FileDialog::new().pick_folder() {
+                                let token = CancelToken::new();
+                                let t_clone = token.clone();
+                                self.start_task(ctx, Some(token), 0, move |prog| {
+                                    run_decompress_dir(&src, &dst_dir, &t_clone, &prog)
+                                });
+                            }
+                        } else {
+                            let stem = src
+                                .file_stem()
+                                .and_then(|s| s.to_str())
+                                .unwrap_or("restored");
+                            if let Some(dst) = rfd::FileDialog::new().set_file_name(stem).save_file()
+                            {
+                                let token = CancelToken::new();
+                                let t_clone = token.clone();
+                                self.start_task(ctx, Some(token), 0, move |prog| {
+                                    run_decompress(&src, &dst, &t_clone, &prog)
+                                });
+                            }
+                        }
+                    }
+
+                    ui.separator();
+
+                    if ui.add_enabled(enabled, egui::Button::new("Info")).clicked() {
+                        let src = PathBuf::from(trimmed);
+                        self.start_task(ctx, None, 0, move |_| run_info(&src));
+                    }
+                    if ui.add_enabled(enabled, egui::Button::new("Test")).clicked() {
+                        let src = PathBuf::from(trimmed);
+                        self.start_task(ctx, None, 0, move |_| run_test(&src));
+                    }
+                    if ui
+                        .add_enabled(enabled, egui::Button::new("Benchmark"))
+                        .clicked()
+                    {
+                        let src = PathBuf::from(trimmed);
+                        self.start_task(ctx, None, 0, move |_| run_benchmark(&src));
+                    }
+
+                    if self.busy {
+                        if let Some(token) = &self.cancel {
+                            let cancel_btn =
+                                egui::Button::new(RichText::new("Cancel").color(Color32::WHITE))
+                                    .fill(p.danger);
+                            if ui.add(cancel_btn).clicked() {
+                                token.cancel();
+                            }
+                        }
+                    }
+                });
+
+                ui.separator();
+
+                // Progress / Result panel (explicit loading, empty, error, success states)
                 if self.busy {
                     let done = self.progress_bytes.load(Ordering::Relaxed);
                     let secs = self
@@ -381,50 +446,56 @@ impl eframe::App for App {
                         .unwrap_or(0.0);
                     if self.total_bytes > 0 {
                         let frac = (done as f32 / self.total_bytes as f32).clamp(0.0, 1.0);
-                        ui.add(
-                            egui::ProgressBar::new(frac)
-                                .fill(Color32::from_rgb(14, 165, 233))
-                                .text(format!(
-                                    "{:.1} / {:.1} MiB ({:.0}%) • {secs:.1}s",
-                                    done as f64 / (1024.0 * 1024.0),
-                                    self.total_bytes as f64 / (1024.0 * 1024.0),
-                                    frac * 100.0
-                                )),
-                        );
+                        ui.add(egui::ProgressBar::new(frac).fill(p.accent).text(format!(
+                            "{:.1} / {:.1} MiB ({:.0}%) - {secs:.1}s",
+                            done as f64 / (1024.0 * 1024.0),
+                            self.total_bytes as f64 / (1024.0 * 1024.0),
+                            frac * 100.0
+                        )));
                     } else {
                         ui.label(
                             RichText::new(format!(
-                                "Memproses {:.1} MiB • {secs:.1}s...",
+                                "Memproses {:.1} MiB ({secs:.1}s)...",
                                 done as f64 / (1024.0 * 1024.0)
                             ))
-                            .color(Color32::from_rgb(56, 189, 248)),
+                            .color(p.accent),
                         );
                     }
                 }
 
-                // Output log card
-                card_frame().show(ui, |ui| {
-                    ui.set_width(ui.available_width());
-                    egui::ScrollArea::vertical().show(ui, |ui| {
-                        ui.add(
-                            egui::TextEdit::multiline(&mut self.output)
-                                .font(egui::TextStyle::Monospace)
-                                .desired_width(f32::INFINITY)
-                                .desired_rows(11)
-                                .interactive(false),
-                        );
+                Frame::new()
+                    .fill(p.surface)
+                    .stroke(Stroke::new(1.0_f32, p.border))
+                    .corner_radius(CornerRadius::same(4))
+                    .inner_margin(Margin::same(12))
+                    .show(ui, |ui| {
+                        ui.set_min_size(egui::vec2(
+                            ui.available_width(),
+                            ui.available_height().max(120.0),
+                        ));
+                        egui::ScrollArea::vertical().show(ui, |ui| match &self.result {
+                            ResultState::Empty => {
+                                ui.label(
+                                    RichText::new(
+                                        "Pilih file atau folder di atas, lalu klik Compress, Extract, Info, Test, atau Benchmark.",
+                                    )
+                                    .color(p.muted),
+                                );
+                            }
+                            ResultState::Success(text) => {
+                                ui.label(RichText::new(text).monospace().color(p.text));
+                            }
+                            ResultState::Error(err) => {
+                                ui.label(
+                                    RichText::new(format!("Gagal: {err}"))
+                                        .monospace()
+                                        .color(Color32::from_rgb(239, 68, 68)),
+                                );
+                            }
+                        });
                     });
-                });
             });
     }
-}
-
-fn card_frame() -> Frame {
-    Frame::new()
-        .fill(Color32::from_rgb(20, 30, 48))
-        .stroke(Stroke::new(1.0_f32, Color32::from_rgb(51, 65, 85)))
-        .corner_radius(CornerRadius::same(8))
-        .inner_margin(Margin::same(12))
 }
 
 fn default_compress_dest(src: &Path) -> PathBuf {
@@ -433,25 +504,22 @@ fn default_compress_dest(src: &Path) -> PathBuf {
     parent.join(format!("{base}.nxc"))
 }
 
-fn run_auto_extract(src: &Path, cancel: &CancelToken, progress: &AtomicU64) -> String {
-    let Ok(engine) = Compressor::new(Limits::for_policy(ResourcePolicy::Normal)) else {
-        return "Error: gagal inisialisasi engine".to_string();
-    };
+fn run_auto_extract(
+    src: &Path,
+    cancel: &CancelToken,
+    progress: &AtomicU64,
+) -> Result<String, String> {
+    let engine =
+        Compressor::new(Limits::for_policy(ResourcePolicy::Normal)).map_err(|e| e.to_string())?;
     let parent = src.parent().unwrap_or_else(|| Path::new("."));
     let stem = src
         .file_stem()
         .and_then(|s| s.to_str())
         .unwrap_or("extracted");
-    match engine.is_tar_archive(src) {
-        Ok(true) => {
-            let dst_dir = parent.join(stem);
-            run_decompress_dir(src, &dst_dir, cancel, progress)
-        }
-        Ok(false) => {
-            let dst = parent.join(stem);
-            run_decompress(src, &dst, cancel, progress)
-        }
-        Err(e) => format!("Error: {e}"),
+    if engine.is_tar_archive(src).map_err(|e| e.to_string())? {
+        run_decompress_dir(src, &parent.join(stem), cancel, progress)
+    } else {
+        run_decompress(src, &parent.join(stem), cancel, progress)
     }
 }
 
@@ -505,7 +573,6 @@ fn toggle_context_menu(currently_installed: bool) -> Result<bool, String> {
         None,
         &compress_cmd,
     )?;
-
     reg_add(
         r"HKCU\Software\Classes\Directory\shell\NexaCompress",
         None,
@@ -521,7 +588,6 @@ fn toggle_context_menu(currently_installed: bool) -> Result<bool, String> {
         None,
         &compress_cmd,
     )?;
-
     reg_add(r"HKCU\Software\Classes\.nxc", None, "NexaCompress.Archive")?;
     reg_add(
         r"HKCU\Software\Classes\NexaCompress.Archive",
@@ -577,30 +643,26 @@ fn run_compress_dir(
     write_index: bool,
     cancel: &CancelToken,
     progress: &AtomicU64,
-) -> String {
+) -> Result<String, String> {
     let t0 = Instant::now();
     let limits = Limits::for_policy(ResourcePolicy::Normal);
     let chunk_size = limits.max_chunk_size.min(1024 * 1024);
-    let res = Compressor::with_options(limits, profile, chunk_size, write_index)
-        .and_then(|e| e.compress_dir(src_dir, dst, Some(cancel), Some(progress)));
-    match res {
-        Ok(s) => {
-            let pct = if s.total_uncompressed == 0 {
-                100.0
-            } else {
-                (s.total_stream_bytes as f64 / s.total_uncompressed as f64) * 100.0
-            };
-            format!(
-                "Kompresi folder berhasil ({:.2}s)!\nInput : {} bytes\nOutput: {} bytes ({pct:.1}%)\nChunks: {}\nFile  : {}",
-                t0.elapsed().as_secs_f64(),
-                s.total_uncompressed,
-                s.total_stream_bytes,
-                s.chunk_count,
-                dst.display()
-            )
-        }
-        Err(e) => format!("Error: {e}"),
-    }
+    let s = Compressor::with_options(limits, profile, chunk_size, write_index)
+        .and_then(|e| e.compress_dir(src_dir, dst, Some(cancel), Some(progress)))
+        .map_err(|e| e.to_string())?;
+    let pct = if s.total_uncompressed == 0 {
+        100.0
+    } else {
+        (s.total_stream_bytes as f64 / s.total_uncompressed as f64) * 100.0
+    };
+    Ok(format!(
+        "Kompresi folder selesai ({:.2}s)\nInput : {} bytes\nOutput: {} bytes ({pct:.1}%)\nChunks: {}\nTujuan: {}",
+        t0.elapsed().as_secs_f64(),
+        s.total_uncompressed,
+        s.total_stream_bytes,
+        s.chunk_count,
+        dst.display()
+    ))
 }
 
 fn run_decompress_dir(
@@ -608,22 +670,20 @@ fn run_decompress_dir(
     dst_dir: &Path,
     cancel: &CancelToken,
     progress: &AtomicU64,
-) -> String {
+) -> Result<String, String> {
     let t0 = Instant::now();
     let limits = Limits::for_policy(ResourcePolicy::Normal);
-    let res = Compressor::new(limits)
-        .and_then(|e| e.decompress_dir(src, dst_dir, Some(cancel), Some(progress)));
-    match res {
-        Ok(s) => format!(
-            "Ekstrak folder berhasil ({:.2}s)!\nInput : {} bytes\nOutput: {} bytes\nChunks: {}\nFolder: {}",
-            t0.elapsed().as_secs_f64(),
-            s.total_stream_bytes,
-            s.total_uncompressed,
-            s.chunk_count,
-            dst_dir.display()
-        ),
-        Err(e) => format!("Error: {e}"),
-    }
+    let s = Compressor::new(limits)
+        .and_then(|e| e.decompress_dir(src, dst_dir, Some(cancel), Some(progress)))
+        .map_err(|e| e.to_string())?;
+    Ok(format!(
+        "Ekstrak folder selesai ({:.2}s)\nArsip : {} bytes\nOutput: {} bytes\nChunks: {}\nFolder: {}",
+        t0.elapsed().as_secs_f64(),
+        s.total_stream_bytes,
+        s.total_uncompressed,
+        s.chunk_count,
+        dst_dir.display()
+    ))
 }
 
 fn run_compress(
@@ -633,149 +693,139 @@ fn run_compress(
     write_index: bool,
     cancel: &CancelToken,
     progress: &AtomicU64,
-) -> String {
+) -> Result<String, String> {
     let t0 = Instant::now();
     let limits = Limits::for_policy(ResourcePolicy::Normal);
     let chunk_size = limits.max_chunk_size.min(1024 * 1024);
-    let res = Compressor::with_options(limits, profile, chunk_size, write_index).and_then(|e| {
-        let src_file = std::fs::File::open(src)?;
-        let orig = src_file.metadata().ok().map(|m| m.len());
-        let tmp = dst.with_extension("nxc.tmp");
-        let out_file = std::fs::File::create(&tmp)?;
-        let r = e.compress_reader_with_progress(
-            std::io::BufReader::new(src_file),
-            std::io::BufWriter::new(out_file),
-            orig,
-            Some(cancel),
-            Some(progress),
-        );
-        match r {
-            Ok(s) => {
-                std::fs::rename(&tmp, dst)?;
-                Ok(s)
+    let s = Compressor::with_options(limits, profile, chunk_size, write_index)
+        .and_then(|e| {
+            let src_file = std::fs::File::open(src)?;
+            let orig = src_file.metadata().ok().map(|m| m.len());
+            let tmp = dst.with_extension("nxc.tmp");
+            let out_file = std::fs::File::create(&tmp)?;
+            let r = e.compress_reader_with_progress(
+                std::io::BufReader::new(src_file),
+                std::io::BufWriter::new(out_file),
+                orig,
+                Some(cancel),
+                Some(progress),
+            );
+            match r {
+                Ok(st) => {
+                    std::fs::rename(&tmp, dst)?;
+                    Ok(st)
+                }
+                Err(err) => {
+                    let _ = std::fs::remove_file(&tmp);
+                    Err(err)
+                }
             }
-            Err(err) => {
-                let _ = std::fs::remove_file(&tmp);
-                Err(err)
-            }
-        }
-    });
-    match res {
-        Ok(s) => {
-            let pct = if s.total_uncompressed == 0 {
-                100.0
-            } else {
-                (s.total_stream_bytes as f64 / s.total_uncompressed as f64) * 100.0
-            };
-            format!(
-                "Kompresi berhasil ({:.2}s)!\nInput : {} bytes\nOutput: {} bytes ({pct:.1}%)\nChunks: {}\nFile  : {}",
-                t0.elapsed().as_secs_f64(),
-                s.total_uncompressed,
-                s.total_stream_bytes,
-                s.chunk_count,
-                dst.display()
-            )
-        }
-        Err(e) => format!("Error: {e}"),
-    }
+        })
+        .map_err(|e| e.to_string())?;
+    let pct = if s.total_uncompressed == 0 {
+        100.0
+    } else {
+        (s.total_stream_bytes as f64 / s.total_uncompressed as f64) * 100.0
+    };
+    Ok(format!(
+        "Kompresi selesai ({:.2}s)\nInput : {} bytes\nOutput: {} bytes ({pct:.1}%)\nChunks: {}\nTujuan: {}",
+        t0.elapsed().as_secs_f64(),
+        s.total_uncompressed,
+        s.total_stream_bytes,
+        s.chunk_count,
+        dst.display()
+    ))
 }
 
-fn run_decompress(src: &Path, dst: &Path, cancel: &CancelToken, progress: &AtomicU64) -> String {
+fn run_decompress(
+    src: &Path,
+    dst: &Path,
+    cancel: &CancelToken,
+    progress: &AtomicU64,
+) -> Result<String, String> {
     let t0 = Instant::now();
     let limits = Limits::for_policy(ResourcePolicy::Normal);
-    let res = Compressor::new(limits).and_then(|e| {
-        let src_file = std::fs::File::open(src)?;
-        let tmp = dst.with_extension("tmp");
-        let out_file = std::fs::File::create(&tmp)?;
-        let r = e.decompress_reader_with_progress(
-            std::io::BufReader::new(src_file),
-            std::io::BufWriter::new(out_file),
-            Some(cancel),
-            Some(progress),
-        );
-        match r {
-            Ok(s) => {
-                std::fs::rename(&tmp, dst)?;
-                Ok(s)
-            }
-            Err(err) => {
-                let _ = std::fs::remove_file(&tmp);
-                Err(err)
-            }
-        }
-    });
-    match res {
-        Ok(s) => format!(
-            "Dekompresi berhasil ({:.2}s)!\nInput : {} bytes\nOutput: {} bytes\nChunks: {}\nFile  : {}",
-            t0.elapsed().as_secs_f64(),
-            s.total_stream_bytes,
-            s.total_uncompressed,
-            s.chunk_count,
-            dst.display()
-        ),
-        Err(e) => format!("Error: {e}"),
-    }
-}
-
-fn run_info(src: &Path) -> String {
-    let res = Compressor::new(Limits::for_policy(ResourcePolicy::Normal))
-        .and_then(|e| e.inspect_file(src));
-    match res {
-        Ok(i) => format!(
-            "Format        : {}.{}\nChunks        : {}\nUncompressed  : {} bytes\nPayload       : {} bytes\nMax chunk size: {} bytes\nBLAKE3 digest : {}\nSeekable index: {}",
-            i.header.format_major,
-            i.header.format_minor,
-            i.chunk_count,
-            i.total_uncompressed,
-            i.total_payload_bytes,
-            i.header.max_chunk_size,
-            i.has_digest,
-            i.has_index,
-        ),
-        Err(e) => format!("Error: {e}"),
-    }
-}
-
-fn run_test(src: &Path) -> String {
-    let res =
-        Compressor::new(Limits::for_policy(ResourcePolicy::Normal)).and_then(|e| e.test_file(src));
-    match res {
-        Ok(s) => format!(
-            "Integritas OK!\nChunks      : {}\nUncompressed: {} bytes",
-            s.chunk_count, s.total_uncompressed
-        ),
-        Err(e) => format!("GAGAL: {e}"),
-    }
-}
-
-fn run_benchmark(src: &Path) -> String {
-    let data = match std::fs::read(src) {
-        Ok(d) => d,
-        Err(e) => return format!("Error: {e}"),
-    };
-    match nxc_bench::benchmark_bytes(&data, 3) {
-        Ok(r) => {
-            let mut out = format!(
-                "Input : {} bytes\nBLAKE3: {}\nReps  : {}\n\n",
-                r.input_bytes, r.input_blake3, r.repetitions
+    let s = Compressor::new(limits)
+        .and_then(|e| {
+            let src_file = std::fs::File::open(src)?;
+            let tmp = dst.with_extension("tmp");
+            let out_file = std::fs::File::create(&tmp)?;
+            let r = e.decompress_reader_with_progress(
+                std::io::BufReader::new(src_file),
+                std::io::BufWriter::new(out_file),
+                Some(cancel),
+                Some(progress),
             );
-            for row in r.rows {
-                let pct = if r.input_bytes == 0 {
-                    100.0
-                } else {
-                    (row.compressed_bytes as f64 / r.input_bytes as f64) * 100.0
-                };
-                out.push_str(&format!(
-                    "{:<8?} {:>10} bytes ({:>5.1}%)  enc {:>6.2} MiB/s  dec {:>6.2} MiB/s\n",
-                    row.profile,
-                    row.compressed_bytes,
-                    pct,
-                    nxc_bench::mib_per_sec(r.input_bytes, row.encode_time),
-                    nxc_bench::mib_per_sec(r.input_bytes, row.decode_time),
-                ));
+            match r {
+                Ok(st) => {
+                    std::fs::rename(&tmp, dst)?;
+                    Ok(st)
+                }
+                Err(err) => {
+                    let _ = std::fs::remove_file(&tmp);
+                    Err(err)
+                }
             }
-            out
-        }
-        Err(e) => format!("Error: {e}"),
+        })
+        .map_err(|e| e.to_string())?;
+    Ok(format!(
+        "Ekstrak selesai ({:.2}s)\nArsip : {} bytes\nOutput: {} bytes\nChunks: {}\nTujuan: {}",
+        t0.elapsed().as_secs_f64(),
+        s.total_stream_bytes,
+        s.total_uncompressed,
+        s.chunk_count,
+        dst.display()
+    ))
+}
+
+fn run_info(src: &Path) -> Result<String, String> {
+    let i = Compressor::new(Limits::for_policy(ResourcePolicy::Normal))
+        .and_then(|e| e.inspect_file(src))
+        .map_err(|e| e.to_string())?;
+    Ok(format!(
+        "Format        : {}.{}\nChunks        : {}\nUncompressed  : {} bytes\nPayload       : {} bytes\nMax chunk size: {} bytes\nBLAKE3 digest : {}\nSeekable index: {}",
+        i.header.format_major,
+        i.header.format_minor,
+        i.chunk_count,
+        i.total_uncompressed,
+        i.total_payload_bytes,
+        i.header.max_chunk_size,
+        i.has_digest,
+        i.has_index,
+    ))
+}
+
+fn run_test(src: &Path) -> Result<String, String> {
+    let s = Compressor::new(Limits::for_policy(ResourcePolicy::Normal))
+        .and_then(|e| e.test_file(src))
+        .map_err(|e| e.to_string())?;
+    Ok(format!(
+        "Integritas OK\nChunks      : {}\nUncompressed: {} bytes",
+        s.chunk_count, s.total_uncompressed
+    ))
+}
+
+fn run_benchmark(src: &Path) -> Result<String, String> {
+    let data = std::fs::read(src).map_err(|e| e.to_string())?;
+    let r = nxc_bench::benchmark_bytes(&data, 3).map_err(|e| e.to_string())?;
+    let mut out = format!(
+        "Input : {} bytes\nBLAKE3: {}\nReps  : {}\n\n",
+        r.input_bytes, r.input_blake3, r.repetitions
+    );
+    for row in r.rows {
+        let pct = if r.input_bytes == 0 {
+            100.0
+        } else {
+            (row.compressed_bytes as f64 / r.input_bytes as f64) * 100.0
+        };
+        out.push_str(&format!(
+            "{:<8?} {:>10} bytes ({:>5.1}%)  enc {:>6.2} MiB/s  dec {:>6.2} MiB/s\n",
+            row.profile,
+            row.compressed_bytes,
+            pct,
+            nxc_bench::mib_per_sec(r.input_bytes, row.encode_time),
+            nxc_bench::mib_per_sec(r.input_bytes, row.decode_time),
+        ));
     }
+    Ok(out)
 }

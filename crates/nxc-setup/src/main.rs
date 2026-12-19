@@ -55,12 +55,12 @@ mod windows_app {
     fn apply_theme(ctx: &egui::Context) {
         ctx.set_theme(egui::Theme::Dark);
         let mut visuals = egui::Visuals::dark();
-        visuals.panel_fill = Color32::from_rgb(15, 23, 42);
-        visuals.override_text_color = Some(Color32::from_rgb(226, 232, 240));
-        visuals.widgets.inactive.bg_fill = Color32::from_rgb(30, 41, 59);
-        visuals.widgets.hovered.bg_fill = Color32::from_rgb(51, 65, 85);
-        visuals.widgets.inactive.corner_radius = CornerRadius::same(6);
-        visuals.widgets.hovered.corner_radius = CornerRadius::same(6);
+        visuals.panel_fill = Color32::from_rgb(24, 24, 27);
+        visuals.override_text_color = Some(Color32::from_rgb(244, 244, 245));
+        visuals.widgets.inactive.bg_fill = Color32::from_rgb(39, 39, 42);
+        visuals.widgets.hovered.bg_fill = Color32::from_rgb(63, 63, 70);
+        visuals.widgets.inactive.corner_radius = CornerRadius::same(4);
+        visuals.widgets.hovered.corner_radius = CornerRadius::same(4);
         ctx.set_visuals(visuals);
     }
 
@@ -103,7 +103,7 @@ mod windows_app {
             egui::CentralPanel::default()
                 .frame(
                     Frame::new()
-                        .fill(Color32::from_rgb(15, 23, 42))
+                        .fill(Color32::from_rgb(24, 24, 27))
                         .inner_margin(Margin::same(18)),
                 )
                 .show(ctx, |ui| {
@@ -121,11 +121,12 @@ mod windows_app {
                     ui.add_space(10.0);
 
                     Frame::new()
-                        .fill(Color32::from_rgb(20, 30, 48))
-                        .stroke(Stroke::new(1.0_f32, Color32::from_rgb(51, 65, 85)))
-                        .corner_radius(CornerRadius::same(8))
+                        .fill(Color32::from_rgb(39, 39, 42))
+                        .stroke(Stroke::new(1.0_f32, Color32::from_rgb(63, 63, 70)))
+                        .corner_radius(CornerRadius::same(4))
                         .inner_margin(Margin::same(12))
                         .show(ui, |ui| {
+                            ui.set_width(ui.available_width());
                             ui.checkbox(&mut self.add_path, "Tambahkan nxc CLI ke User PATH");
                             ui.checkbox(&mut self.shortcuts, "Buat shortcut Desktop & Start Menu");
                             ui.checkbox(
