@@ -208,3 +208,20 @@ fn transforms_roundtrip_with_partial_trailing_elements() {
         Err(Error::InvalidCodecStream(_))
     ));
 }
+
+#[test]
+fn lz_handles_far_hash_collision_at_chunk_tail_without_panic() {
+    let mut data = vec![0u8; 1_048_576];
+    let mut rng = 0xCAFE_BABE_1234_5678u64;
+    for b in &mut data {
+        rng ^= rng << 13;
+        rng ^= rng >> 7;
+        rng ^= rng << 17;
+        *b = (rng & 0xFF) as u8;
+    }
+    let mut out = Vec::new();
+    let mut dec = Vec::new();
+    NxcLzCodec::encode_with_options(&data, true, &mut out).unwrap();
+    NxcLzCodec.decode(&out, &[], data.len(), &mut dec).unwrap();
+    assert_eq!(dec, data);
+}

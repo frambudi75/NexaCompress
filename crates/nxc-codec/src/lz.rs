@@ -83,7 +83,7 @@ fn find_match(input: &[u8], i: usize, table: &mut [u32]) -> Option<(usize, usize
     } else {
         MIN_MATCH_FAR
     };
-    if dist == 0 || !input[p..].starts_with(&input[i..i + min_len]) {
+    if dist == 0 || input.len() - i < min_len || !input[p..].starts_with(&input[i..i + min_len]) {
         return None;
     }
     let max_len = (input.len() - i).min(MAX_MATCH);

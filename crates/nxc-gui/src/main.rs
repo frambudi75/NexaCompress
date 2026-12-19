@@ -7,7 +7,7 @@ use std::sync::mpsc::{self, Receiver};
 use std::thread;
 
 use eframe::egui;
-use nexacompress::{Compressor, Limits, Profile};
+use nexacompress::{CancelToken, Compressor, Limits, Profile, ResourcePolicy};
 
 fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
@@ -28,6 +28,7 @@ struct App {
     busy: bool,
     output: String,
     rx: Option<Receiver<String>>,
+    cancel: Option<CancelToken>,
 }
 
 impl Default for App {
@@ -39,17 +40,19 @@ impl Default for App {
             busy: false,
             output: "Pilih file atau drag-and-drop ke jendela ini.".to_string(),
             rx: None,
+            cancel: None,
         }
     }
 }
 
 impl App {
-    fn start_task<F>(&mut self, ctx: &egui::Context, f: F)
+    fn start_task<F>(&mut self, ctx: &egui::Context, cancel: Option<CancelToken>, f: F)
     where
         F: FnOnce() -> String + Send + 'static,
     {
         let (tx, rx) = mpsc::channel();
         self.rx = Some(rx);
+        self.cancel = cancel;
         self.busy = true;
         self.output = "Memproses...".to_string();
         let ctx = ctx.clone();
@@ -63,10 +66,20 @@ impl App {
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         if let Some(rx) = &self.rx {
-            if let Ok(msg) = rx.try_recv() {
-                self.output = msg;
-                self.busy = false;
-                self.rx = None;
+            match rx.try_recv() {
+                Ok(msg) => {
+                    self.output = msg;
+                    self.busy = false;
+                    self.rx = None;
+                    self.cancel = None;
+                }
+                Err(mpsc::TryRecvError::Disconnected) => {
+                    self.output = "Error: proses terhenti tiba-tiba.".to_string();
+                    self.busy = false;
+                    self.rx = None;
+                    self.cancel = None;
+                }
+                Err(mpsc::TryRecvError::Empty) => {}
             }
         }
 
@@ -124,8 +137,10 @@ impl eframe::App for App {
                     {
                         let profile = self.profile;
                         let write_index = self.write_index;
-                        self.start_task(ctx, move || {
-                            run_compress(&src, &dst, profile, write_index)
+                        let token = CancelToken::new();
+                        let t_clone = token.clone();
+                        self.start_task(ctx, Some(token), move || {
+                            run_compress(&src, &dst, profile, write_index, &t_clone)
                         });
                     }
                 }
@@ -140,18 +155,22 @@ impl eframe::App for App {
                         .and_then(|s| s.to_str())
                         .unwrap_or("restored");
                     if let Some(dst) = rfd::FileDialog::new().set_file_name(stem).save_file() {
-                        self.start_task(ctx, move || run_decompress(&src, &dst));
+                        let token = CancelToken::new();
+                        let t_clone = token.clone();
+                        self.start_task(ctx, Some(token), move || {
+                            run_decompress(&src, &dst, &t_clone)
+                        });
                     }
                 }
 
                 if ui.add_enabled(enabled, egui::Button::new("Info")).clicked() {
                     let src = PathBuf::from(self.input_path.trim());
-                    self.start_task(ctx, move || run_info(&src));
+                    self.start_task(ctx, None, move || run_info(&src));
                 }
 
                 if ui.add_enabled(enabled, egui::Button::new("Test")).clicked() {
                     let src = PathBuf::from(self.input_path.trim());
-                    self.start_task(ctx, move || run_test(&src));
+                    self.start_task(ctx, None, move || run_test(&src));
                 }
 
                 if ui
@@ -159,7 +178,15 @@ impl eframe::App for App {
                     .clicked()
                 {
                     let src = PathBuf::from(self.input_path.trim());
-                    self.start_task(ctx, move || run_benchmark(&src));
+                    self.start_task(ctx, None, move || run_benchmark(&src));
+                }
+
+                if self.busy {
+                    if let Some(token) = &self.cancel {
+                        if ui.button("Cancel").clicked() {
+                            token.cancel();
+                        }
+                    }
                 }
             });
 
@@ -178,11 +205,37 @@ impl eframe::App for App {
     }
 }
 
-fn run_compress(src: &Path, dst: &Path, profile: Profile, write_index: bool) -> String {
-    let limits = Limits::default();
+fn run_compress(
+    src: &Path,
+    dst: &Path,
+    profile: Profile,
+    write_index: bool,
+    cancel: &CancelToken,
+) -> String {
+    let limits = Limits::for_policy(ResourcePolicy::Normal);
     let chunk_size = limits.max_chunk_size.min(1024 * 1024);
-    let res = Compressor::with_options(limits, profile, chunk_size, write_index)
-        .and_then(|e| e.compress_file(src, dst));
+    let res = Compressor::with_options(limits, profile, chunk_size, write_index).and_then(|e| {
+        let src_file = std::fs::File::open(src)?;
+        let orig = src_file.metadata().ok().map(|m| m.len());
+        let tmp = dst.with_extension("nxc.tmp");
+        let out_file = std::fs::File::create(&tmp)?;
+        let r = e.compress_reader_with_cancel(
+            std::io::BufReader::new(src_file),
+            std::io::BufWriter::new(out_file),
+            orig,
+            Some(cancel),
+        );
+        match r {
+            Ok(s) => {
+                std::fs::rename(&tmp, dst)?;
+                Ok(s)
+            }
+            Err(err) => {
+                let _ = std::fs::remove_file(&tmp);
+                Err(err)
+            }
+        }
+    });
     match res {
         Ok(s) => {
             let pct = if s.total_uncompressed == 0 {
@@ -202,8 +255,28 @@ fn run_compress(src: &Path, dst: &Path, profile: Profile, write_index: bool) -> 
     }
 }
 
-fn run_decompress(src: &Path, dst: &Path) -> String {
-    let res = Compressor::new(Limits::default()).and_then(|e| e.decompress_file(src, dst));
+fn run_decompress(src: &Path, dst: &Path, cancel: &CancelToken) -> String {
+    let limits = Limits::for_policy(ResourcePolicy::Normal);
+    let res = Compressor::new(limits).and_then(|e| {
+        let src_file = std::fs::File::open(src)?;
+        let tmp = dst.with_extension("tmp");
+        let out_file = std::fs::File::create(&tmp)?;
+        let r = e.decompress_reader_with_cancel(
+            std::io::BufReader::new(src_file),
+            std::io::BufWriter::new(out_file),
+            Some(cancel),
+        );
+        match r {
+            Ok(s) => {
+                std::fs::rename(&tmp, dst)?;
+                Ok(s)
+            }
+            Err(err) => {
+                let _ = std::fs::remove_file(&tmp);
+                Err(err)
+            }
+        }
+    });
     match res {
         Ok(s) => format!(
             "Dekompresi berhasil!\nInput : {} bytes\nOutput: {} bytes\nChunks: {}\nFile  : {}",
