@@ -465,9 +465,17 @@ impl Compressor {
     ) -> Result<StreamStats> {
         archive::decompress_dir(self, src_file, dst_dir, cancel, progress_bytes)
     }
+
+    /// Returns `true` if `path` is a `.nxc` stream containing a `ustar` folder archive.
+    pub fn is_tar_archive(&self, path: &Path) -> Result<bool> {
+        archive::is_tar_archive(self, path)
+    }
 }
 
-fn decode_chunk_record(chunk: &nxc_format::ChunkRecord, out: &mut Vec<u8>) -> Result<()> {
+pub(crate) fn decode_chunk_record(
+    chunk: &nxc_format::ChunkRecord,
+    out: &mut Vec<u8>,
+) -> Result<()> {
     if chunk.transform_id == TransformId::None {
         if !chunk.transform_params.is_empty() {
             return Err(Error::InvalidCodecStream(

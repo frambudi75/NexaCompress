@@ -8,10 +8,22 @@ use std::sync::mpsc::{self, Receiver, SyncSender};
 use std::thread;
 
 use nxc_core::{CancelToken, Error, Result};
+use nxc_format::StreamReader;
 
-use crate::{Compressor, StreamStats, write_atomic};
+use crate::{Compressor, StreamStats, decode_chunk_record, write_atomic};
 
 const BLOCK: usize = 512;
+
+/// Peeks at the first chunk of an NXC file to detect whether it holds a `ustar` folder archive.
+pub fn is_tar_archive(engine: &Compressor, path: &Path) -> Result<bool> {
+    let mut reader = StreamReader::open(BufReader::new(File::open(path)?), engine.limits())?;
+    let Some(chunk) = reader.next_chunk()? else {
+        return Ok(false);
+    };
+    let mut decoded = Vec::new();
+    decode_chunk_record(&chunk, &mut decoded)?;
+    Ok(decoded.len() >= 263 && &decoded[257..263] == b"ustar\0")
+}
 
 /// Compresses a directory tree into a `.tar.nxc` stream using bounded streaming memory.
 pub fn compress_dir(
