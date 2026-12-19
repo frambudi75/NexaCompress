@@ -112,20 +112,28 @@ impl eframe::App for App {
         }
 
         egui::CentralPanel::default().show(ctx, |ui| {
-            ui.heading("NexaCompress 1.0");
+            ui.heading("NexaCompress 0.9");
             ui.add_space(6.0);
 
             ui.horizontal(|ui| {
-                ui.label("File:");
+                ui.label("Path:");
                 ui.add(
                     egui::TextEdit::singleline(&mut self.input_path)
-                        .desired_width(ui.available_width() - 90.0),
+                        .desired_width(ui.available_width() - 165.0),
                 );
                 if ui
-                    .add_enabled(!self.busy, egui::Button::new("Browse..."))
+                    .add_enabled(!self.busy, egui::Button::new("File..."))
                     .clicked()
                 {
                     if let Some(path) = rfd::FileDialog::new().pick_file() {
+                        self.input_path = path.display().to_string();
+                    }
+                }
+                if ui
+                    .add_enabled(!self.busy, egui::Button::new("Folder..."))
+                    .clicked()
+                {
+                    if let Some(path) = rfd::FileDialog::new().pick_folder() {
                         self.input_path = path.display().to_string();
                     }
                 }
@@ -150,21 +158,32 @@ impl eframe::App for App {
                     .clicked()
                 {
                     let src = PathBuf::from(self.input_path.trim());
-                    let default_name = format!(
-                        "{}.nxc",
-                        src.file_name().and_then(|s| s.to_str()).unwrap_or("output")
-                    );
+                    let is_dir = src.is_dir();
+                    let base = src.file_name().and_then(|s| s.to_str()).unwrap_or("output");
+                    let default_name = if is_dir {
+                        format!("{base}.tar.nxc")
+                    } else {
+                        format!("{base}.nxc")
+                    };
                     if let Some(dst) = rfd::FileDialog::new()
                         .set_file_name(default_name)
                         .save_file()
                     {
                         let profile = self.profile;
                         let write_index = self.write_index;
-                        let total = std::fs::metadata(&src).map(|m| m.len()).unwrap_or(0);
+                        let total = if is_dir {
+                            0
+                        } else {
+                            std::fs::metadata(&src).map(|m| m.len()).unwrap_or(0)
+                        };
                         let token = CancelToken::new();
                         let t_clone = token.clone();
                         self.start_task(ctx, Some(token), total, move |prog| {
-                            run_compress(&src, &dst, profile, write_index, &t_clone, &prog)
+                            if is_dir {
+                                run_compress_dir(&src, &dst, profile, write_index, &t_clone, &prog)
+                            } else {
+                                run_compress(&src, &dst, profile, write_index, &t_clone, &prog)
+                            }
                         });
                     }
                 }
@@ -183,6 +202,20 @@ impl eframe::App for App {
                         let t_clone = token.clone();
                         self.start_task(ctx, Some(token), 0, move |prog| {
                             run_decompress(&src, &dst, &t_clone, &prog)
+                        });
+                    }
+                }
+
+                if ui
+                    .add_enabled(enabled, egui::Button::new("Extract Folder..."))
+                    .clicked()
+                {
+                    let src = PathBuf::from(self.input_path.trim());
+                    if let Some(dst_dir) = rfd::FileDialog::new().pick_folder() {
+                        let token = CancelToken::new();
+                        let t_clone = token.clone();
+                        self.start_task(ctx, Some(token), 0, move |prog| {
+                            run_decompress_dir(&src, &dst_dir, &t_clone, &prog)
                         });
                     }
                 }
@@ -249,6 +282,62 @@ impl eframe::App for App {
                 );
             });
         });
+    }
+}
+
+fn run_compress_dir(
+    src_dir: &Path,
+    dst: &Path,
+    profile: Profile,
+    write_index: bool,
+    cancel: &CancelToken,
+    progress: &AtomicU64,
+) -> String {
+    let t0 = Instant::now();
+    let limits = Limits::for_policy(ResourcePolicy::Normal);
+    let chunk_size = limits.max_chunk_size.min(1024 * 1024);
+    let res = Compressor::with_options(limits, profile, chunk_size, write_index)
+        .and_then(|e| e.compress_dir(src_dir, dst, Some(cancel), Some(progress)));
+    match res {
+        Ok(s) => {
+            let pct = if s.total_uncompressed == 0 {
+                100.0
+            } else {
+                (s.total_stream_bytes as f64 / s.total_uncompressed as f64) * 100.0
+            };
+            format!(
+                "Kompresi folder berhasil ({:.2}s)!\nInput : {} bytes\nOutput: {} bytes ({pct:.1}%)\nChunks: {}\nFile  : {}",
+                t0.elapsed().as_secs_f64(),
+                s.total_uncompressed,
+                s.total_stream_bytes,
+                s.chunk_count,
+                dst.display()
+            )
+        }
+        Err(e) => format!("Error: {e}"),
+    }
+}
+
+fn run_decompress_dir(
+    src: &Path,
+    dst_dir: &Path,
+    cancel: &CancelToken,
+    progress: &AtomicU64,
+) -> String {
+    let t0 = Instant::now();
+    let limits = Limits::for_policy(ResourcePolicy::Normal);
+    let res = Compressor::new(limits)
+        .and_then(|e| e.decompress_dir(src, dst_dir, Some(cancel), Some(progress)));
+    match res {
+        Ok(s) => format!(
+            "Ekstrak folder berhasil ({:.2}s)!\nInput : {} bytes\nOutput: {} bytes\nChunks: {}\nFolder: {}",
+            t0.elapsed().as_secs_f64(),
+            s.total_stream_bytes,
+            s.total_uncompressed,
+            s.chunk_count,
+            dst_dir.display()
+        ),
+        Err(e) => format!("Error: {e}"),
     }
 }
 

@@ -29,15 +29,23 @@ fn run(args: Vec<String>) -> Result<()> {
                 parse_compress_args(&args[1..])?;
             let cs = chunk_size.unwrap_or_else(|| limits.max_chunk_size.min(1024 * 1024));
             let engine = Compressor::with_options(limits, profile, cs, write_index)?;
-            let stats = engine.compress_file(&input, &output)?;
+            let stats = if input.is_dir() {
+                engine.compress_dir(&input, &output, None, None)?
+            } else {
+                engine.compress_file(&input, &output)?
+            };
             println!(
                 "compressed {} -> {} bytes ({} chunks)",
                 stats.total_uncompressed, stats.total_stream_bytes, stats.chunk_count
             );
         }
         "decompress" => {
-            let (input, output) = parse_io_args(&args[1..])?;
-            let stats = engine.decompress_file(&input, &output)?;
+            let (input, output, as_dir) = parse_decompress_args(&args[1..])?;
+            let stats = if as_dir {
+                engine.decompress_dir(&input, &output, None, None)?
+            } else {
+                engine.decompress_file(&input, &output)?
+            };
             println!(
                 "decompressed {} -> {} bytes ({} chunks)",
                 stats.total_stream_bytes, stats.total_uncompressed, stats.chunk_count
@@ -193,11 +201,33 @@ fn parse_compress_args(
     Ok((src, dst, profile, limits, chunk_size, write_index))
 }
 
-fn parse_io_args(args: &[String]) -> Result<(PathBuf, PathBuf)> {
-    if args.len() != 3 || args[1] != "-o" {
-        return Err(Error::MalformedFormat("expected: <input> -o <output>"));
+fn parse_decompress_args(args: &[String]) -> Result<(PathBuf, PathBuf, bool)> {
+    let mut input: Option<PathBuf> = None;
+    let mut output: Option<PathBuf> = None;
+    let mut as_dir = false;
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "-o" => {
+                i += 1;
+                let val = args
+                    .get(i)
+                    .ok_or(Error::MalformedFormat("missing path after -o"))?;
+                output = Some(PathBuf::from(val));
+            }
+            "--dir" => as_dir = true,
+            arg if input.is_none() => input = Some(PathBuf::from(arg)),
+            _ => return Err(Error::MalformedFormat("unexpected argument")),
+        }
+        i += 1;
     }
-    Ok((PathBuf::from(&args[0]), PathBuf::from(&args[2])))
+    let src = input.ok_or(Error::MalformedFormat(
+        "expected: <input> -o <output> [--dir]",
+    ))?;
+    let dst = output.ok_or(Error::MalformedFormat(
+        "expected: <input> -o <output> [--dir]",
+    ))?;
+    Ok((src, dst, as_dir))
 }
 
 fn parse_single_arg(args: &[String]) -> Result<PathBuf> {
@@ -209,7 +239,7 @@ fn parse_single_arg(args: &[String]) -> Result<PathBuf> {
 
 fn print_usage() {
     eprintln!(
-        "nxc {}\nUsage:\n  nxc compress <input> -o <output> [--profile fast|balanced|max] [--policy low|normal|high] [--workers N] [--memory-limit BYTES] [--chunk-size BYTES] [--index]\n  nxc decompress <input> -o <output>\n  nxc info <input>\n  nxc test <input>\n  nxc benchmark <input>",
+        "nxc {}\nUsage:\n  nxc compress <input|dir> -o <output> [--profile fast|balanced|max] [--policy low|normal|high] [--workers N] [--memory-limit BYTES] [--chunk-size BYTES] [--index]\n  nxc decompress <input> -o <output|dir> [--dir]\n  nxc info <input>\n  nxc test <input>\n  nxc benchmark <input>",
         env!("CARGO_PKG_VERSION")
     );
 }

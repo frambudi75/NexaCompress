@@ -7,6 +7,8 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 
+mod archive;
+
 use nxc_codec::{decode_with_id, inverse_transform_with_id, select_best_pipeline};
 pub use nxc_core::{
     CancelToken, Codec, CodecId, Error, Limits, Profile, ResourcePolicy, Result, TransformId,
@@ -440,6 +442,28 @@ impl Compressor {
     /// Verifies an NXC file on disk by decoding and checking all hashes.
     pub fn test_file(&self, path: &Path) -> Result<StreamStats> {
         self.test_reader(BufReader::new(File::open(path)?))
+    }
+
+    /// Compresses a directory tree into a `.tar.nxc` archive using bounded streaming.
+    pub fn compress_dir(
+        &self,
+        src_dir: &Path,
+        dst_file: &Path,
+        cancel: Option<&CancelToken>,
+        progress_bytes: Option<&AtomicU64>,
+    ) -> Result<StreamStats> {
+        archive::compress_dir(self, src_dir, dst_file, cancel, progress_bytes)
+    }
+
+    /// Extracts a `.tar.nxc` archive into `dst_dir` with strict path sanitization.
+    pub fn decompress_dir(
+        &self,
+        src_file: &Path,
+        dst_dir: &Path,
+        cancel: Option<&CancelToken>,
+        progress_bytes: Option<&AtomicU64>,
+    ) -> Result<StreamStats> {
+        archive::decompress_dir(self, src_file, dst_dir, cancel, progress_bytes)
     }
 }
 

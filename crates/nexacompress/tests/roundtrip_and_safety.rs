@@ -363,3 +363,60 @@ fn max_profile_handles_numeric_counters_end_to_end() {
         .unwrap();
     assert_eq!(restored, counters);
 }
+
+#[test]
+fn folder_compress_and_decompress_roundtrip_and_blocks_traversal() {
+    let base = std::env::temp_dir().join(format!("nxc_dir_test_{}", std::process::id()));
+    let src = base.join("src");
+    let sub = src.join("sub");
+    let dst = base.join("out");
+    let archive = base.join("bundle.tar.nxc");
+
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&sub).unwrap();
+    std::fs::write(src.join("a.txt"), b"hello folder\n".repeat(30)).unwrap();
+    std::fs::write(sub.join("b.bin"), [0x5Au8; 100]).unwrap();
+
+    let engine = Compressor::default();
+    engine.compress_dir(&src, &archive, None, None).unwrap();
+    engine.decompress_dir(&archive, &dst, None, None).unwrap();
+
+    assert_eq!(
+        std::fs::read(dst.join("a.txt")).unwrap(),
+        b"hello folder\n".repeat(30)
+    );
+    assert_eq!(
+        std::fs::read(dst.join("sub").join("b.bin")).unwrap(),
+        [0x5Au8; 100]
+    );
+
+    // Craft a tar stream containing a `../escape.txt` entry and verify it is rejected.
+    let mut evil_tar = vec![0u8; 1024 + 512];
+    let name = b"../escape.txt";
+    evil_tar[..name.len()].copy_from_slice(name);
+    evil_tar[100..108].copy_from_slice(b"0000644\0");
+    evil_tar[108..116].copy_from_slice(b"0000000\0");
+    evil_tar[116..124].copy_from_slice(b"0000000\0");
+    evil_tar[124..136].copy_from_slice(b"00000000000\0");
+    evil_tar[136..148].copy_from_slice(b"00000000000\0");
+    evil_tar[148..156].copy_from_slice(b"        ");
+    evil_tar[156] = b'0';
+    evil_tar[257..263].copy_from_slice(b"ustar\0");
+    evil_tar[263..265].copy_from_slice(b"00");
+    let csum: u32 = evil_tar[..512].iter().map(|&b| u32::from(b)).sum();
+    evil_tar[148..156].copy_from_slice(format!("{csum:06o}\0 ").as_bytes());
+
+    let evil_nxc = base.join("evil.tar.nxc");
+    let mut buf = Vec::new();
+    engine
+        .compress_reader(Cursor::new(&evil_tar), &mut buf, None)
+        .unwrap();
+    std::fs::write(&evil_nxc, buf).unwrap();
+    assert!(matches!(
+        engine.decompress_dir(&evil_nxc, &base.join("evil_out"), None, None),
+        Err(Error::MalformedFormat(_))
+    ));
+    assert!(!base.join("escape.txt").exists());
+
+    let _ = std::fs::remove_dir_all(&base);
+}
