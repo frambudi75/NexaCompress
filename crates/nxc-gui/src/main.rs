@@ -160,11 +160,7 @@ impl eframe::App for App {
                     let src = PathBuf::from(self.input_path.trim());
                     let is_dir = src.is_dir();
                     let base = src.file_name().and_then(|s| s.to_str()).unwrap_or("output");
-                    let default_name = if is_dir {
-                        format!("{base}.tar.nxc")
-                    } else {
-                        format!("{base}.nxc")
-                    };
+                    let default_name = format!("{base}.nxc");
                     if let Some(dst) = rfd::FileDialog::new()
                         .set_file_name(default_name)
                         .save_file()
