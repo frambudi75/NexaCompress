@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Draft (P0 Foundation) |
+| **Status** | Release Candidate (`0.9.0`) |
 | **Purpose** | Universal, lossless, adaptive compression engine |
 | **Language** | Rust (stable toolchain) |
 | **License** | Apache License 2.0 |
@@ -100,9 +100,10 @@ has proven necessary.
 | `nxc-codec` | RAW, RLE, NXC-LZ, Huffman, rANS, transforms, analyzer, selector | P1–P5 |
 | `nexacompress` | Public library API, pipeline, scheduler, resource accounting | P1 |
 | `nxc-cli` | `nxc` command-line tool | P1 |
-| `nxc-bench` | Reproducible benchmark harness | P5 |
-| `nxc-service` | HTTP service | P6 |
-| `fuzz/` | `cargo-fuzz` targets (not a published crate) | P2 onward |
+| `nxc-bench` | Reproducible benchmark harness | P5 (Implemented) |
+| `nxc-service` | HTTP service | P6 (Implemented) |
+| `nxc-gui` | Optional desktop GUI (`eframe`) | Optional (Experimental) |
+| `fuzz/` | `cargo-fuzz` targets (not a published crate) | P7 (Targets ready) |
 
 ```text
 NexaCompress/
@@ -126,7 +127,8 @@ NexaCompress/
 │   ├── nexacompress/
 │   ├── nxc-cli/
 │   ├── nxc-bench/
-│   └── nxc-service/
+│   ├── nxc-service/
+│   └── nxc-gui/        # optional desktop GUI
 ├── fuzz/
 ├── tests/
 │   ├── roundtrip/
@@ -238,6 +240,14 @@ field, uses checked arithmetic, caps every allocation, rejects unknown
 mandatory features, and avoids unbounded recursion. CRC32C and BLAKE3
 detect accidental corruption only. Confidentiality and authenticity come
 from the optional sealed mode. See `SECURITY_MODEL.md`.
+
+### 10.1 Media preservation policy
+
+NexaCompress treats media (`JPEG`, `PNG`, `MP4`, `MKV`, `MP3`, `FLAC`,
+`WAV`, `PDF`) and structured data (`SQL`, `JSON`, `CSV`, databases,
+source code) as **byte-exact** payloads. It never performs hidden lossy
+transcoding or format-specific re-encoding; incompressible media chunks
+fall back to `RAW` passthrough.
 
 ## 11. Resource-aware execution
 

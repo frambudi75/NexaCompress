@@ -17,8 +17,8 @@ advisory before public disclosure.
 
 | Version | Supported |
 |---|---|
-| `1.0.x` | Yes |
-| `< 1.0.0` | No |
+| `0.9.x` (pre-1.0 release candidate) | Yes |
+| `< 0.9.0` | No |
 
 ## Security guarantees and boundaries
 

@@ -1,14 +1,16 @@
 # Changelog
 
-## 1.0.0
+## 0.9.0 (Release Candidate)
 
-- Frozen NXC container format at `format_major = 1, format_minor = 0`.
-- Native codecs: `RAW`, `RLE`, `NXC-LZ` (with lazy matching), canonical
-  `Huffman`, `NXC-LZ + Huffman`, and `NXC-LZ + rANS`.
-- Reversible transforms: `Delta`, `ByteShuffle`, and `BitShuffle`.
+- Draft NXC v1 container format (`format_major = 1, format_minor = 0`, not yet frozen).
+- Implemented codecs: `RAW`, `RLE`, `NXC-LZ` (bounded hash chain + lazy matching),
+  canonical `Huffman`, `NXC-LZ + Huffman`, and `NXC-LZ + rANS`.
+- Implemented transforms: `Delta`, `ByteShuffle`, and `BitShuffle`.
 - Adaptive `fast`, `balanced`, and `max` profiles with automatic `RAW` fallback.
-- Bounded parallel chunk pipeline, memory accounting, cooperative
-  cancellation (`CancelToken`), and optional seekable `INDEX`.
+- Bounded parallel chunk pipeline, memory budget planning, cooperative
+  cancellation (`CancelToken`), progress reporting, and optional seekable `INDEX`.
 - `nxc` CLI (`compress`, `decompress`, `info`, `test`, `benchmark`).
-- `nxc-service` HTTP/1.1 API with Bearer auth, async jobs, and `Dockerfile`.
-- `nxc-bench` benchmark harness, `cargo-fuzz` targets, and `SECURITY.md`.
+- `nxc-service` HTTP/1.1 API with Bearer auth, bounded headers/connections,
+  job TTL cleanup, and `Dockerfile`.
+- Optional `nxc-gui` desktop app, `nxc-bench` harness, `cargo-fuzz` targets,
+  and `SECURITY.md`.

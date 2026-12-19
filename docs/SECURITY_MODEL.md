@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Draft |
+| **Status** | Implemented (`0.9.0` core safety; sealed mode planned after `1.0.0`) |
 | **Scope** | Data integrity, safe decoding, service security, and the planned sealed (encrypted) mode |
 
 ## 1. Security goals
@@ -60,7 +60,11 @@
 | END record | Chunk count, total size, presence | Negligible |
 
 `nxc test file.nxc` performs a full decode and verifies every check
-without writing output.
+without writing output. File-based library and CLI operations use
+`write_atomic` (write to a unique `.tmp` file in the destination
+directory, flush, and rename only on success; remove `.tmp` on any
+error). `nxc-service` bounds header lines to `8 KiB`, caps concurrent
+connections (`503`), and expires finished job artifacts via `job_ttl`.
 
 ## 6. Sealed mode (planned, after 1.0)
 

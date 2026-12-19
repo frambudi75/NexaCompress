@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Stable (`format_major = 1`) |
+| **Status** | Draft — Provisional (`format_major = 1`, compatibility not yet frozen) |
 | **Format name** | NXC |
 | **File extension** | `.nxc` |
 | **Byte order** | Little-endian for all fixed-width integers |

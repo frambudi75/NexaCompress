@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Draft (cross-cutting requirement) |
+| **Status** | Implemented (`0.9.0` core enforcement; adaptive cgroup PSI throttling planned) |
 | **Objective** | Bound NexaCompress's impact on the host while preserving correctness |
 
 ## 1. Non-negotiable principles
@@ -58,6 +58,14 @@ exceeds the memory budget, the engine reduces workers, then queue depth,
 then search depth, and refuses to start only if even the minimum
 configuration does not fit. Known allocations outside this model are
 documented.
+
+**Runtime enforcement status:** `Compressor::plan_pipeline()` enforces
+worker/queue scaling and rejects insufficient budgets before spawning
+threads; `sync_channel` enforces backpressure; `StreamReader` enforces
+`max_chunk_size`, `max_metadata_size`, and `max_total_output` while
+reading/writing; `nxc-service` enforces bounded header lines (`8 KiB`),
+max connections (`503`), job queue capacity (`429`), and `job_ttl`
+cleanup. Linux PSI/cgroup adaptive throttling remains `Planned`.
 
 ## 4. Profiles and resource policies
 

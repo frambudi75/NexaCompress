@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Draft (P0 Foundation) |
+| **Status** | Release Candidate (`0.9.0`) — all MVP codecs implemented and tested |
 | **Objective** | Universal lossless compression with small output and bounded CPU and memory |
 
 ## 1. Strategy
@@ -175,12 +175,12 @@ writer:
 
 | Codec | Specification status |
 |---|---|
-| RAW (0) | Defined: payload is the transformed chunk verbatim |
-| RLE (1) | Defined below (P2) |
-| NXC-LZ (2) | Defined below (P2) |
-| NXC-LZ + Huffman (3) | Defined below (P3) |
-| NXC-LZ + rANS (4) | Defined below (P5) |
-| Huffman (5) | Defined below (P3) |
+| RAW (0) | Implemented: payload is the transformed chunk verbatim |
+| RLE (1) | Implemented (§8.1) |
+| NXC-LZ (2) | Implemented (§8.2) |
+| NXC-LZ + Huffman (3) | Implemented (§8.4) |
+| NXC-LZ + rANS (4) | Implemented (§8.5) |
+| Huffman (5) | Implemented (§8.3) |
 
 ### 8.1 RLE (ID 1)
 

@@ -112,3 +112,47 @@ fn adversarial_random_and_mutated_streams_never_panic() {
         assert!(engine.test_reader(Cursor::new(&buf)).is_err());
     }
 }
+
+#[test]
+fn media_and_structured_data_preserve_exact_bytes() {
+    use nexacompress::Profile;
+
+    // Representative headers + high-entropy/structured payloads for JPEG, PNG, MP4, PDF, SQL.
+    let mut rand_tail = vec![0u8; 512];
+    let mut s = 0x9876_5432_10FE_DCBAu64;
+    for b in &mut rand_tail {
+        s ^= s << 13;
+        s ^= s >> 7;
+        s ^= s << 17;
+        *b = (s & 0xFF) as u8;
+    }
+
+    let mut jpeg = vec![0xFF, 0xD8, 0xFF, 0xE0];
+    jpeg.extend_from_slice(&rand_tail);
+    let mut png = vec![0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
+    png.extend_from_slice(&rand_tail);
+    let mut mp4 = vec![0x00, 0x00, 0x00, 0x18, b'f', b't', b'y', b'p'];
+    mp4.extend_from_slice(&rand_tail);
+    let mut pdf = b"%PDF-1.7\n1 0 obj\n".to_vec();
+    pdf.extend_from_slice(&rand_tail);
+    let sql = b"INSERT INTO events VALUES (1, 'ok'), (2, 'ok');\n".repeat(20);
+
+    for payload in [&jpeg[..], &png[..], &mp4[..], &pdf[..], &sql[..]] {
+        for profile in [Profile::Fast, Profile::Balanced, Profile::Max] {
+            let engine = Compressor::with_profile(Limits::default(), profile).unwrap();
+            let mut archive = Vec::new();
+            engine
+                .compress_reader(
+                    Cursor::new(payload),
+                    &mut archive,
+                    Some(payload.len() as u64),
+                )
+                .unwrap();
+            let mut restored = Vec::new();
+            engine
+                .decompress_reader(Cursor::new(&archive), &mut restored)
+                .unwrap();
+            assert_eq!(restored, payload);
+        }
+    }
+}

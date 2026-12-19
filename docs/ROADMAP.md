@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Draft (P0 Foundation) |
+| **Status** | Release Candidate (`0.9.0` — P0–P7 implemented; P8 `1.0.0` pending fuzzing & external benchmarks) |
 | **Direction** | Universal, lossless, resource-bounded compression |
 | **Implementation** | Rust workspace, Apache-2.0 |
 | **Platforms** | Linux (primary), Windows, Docker |
@@ -166,20 +166,14 @@ flowchart LR
 - Golden files decode identically on every supported platform.
 - Format specification matches the implementation exactly.
 
-### P8 — Stable release → `1.0.0`
+### P8 — Stable release → `1.0.0` (Pending)
 
-**Scope**
+**Remaining gates before `1.0.0`:**
 
-- Freeze NXC as `format_major = 1`.
-- Stabilize the Rust public API (semantic versioning).
-- Release binaries for Linux (x86_64, aarch64) and Windows (x86_64); Docker image.
-- Publish documentation, benchmark results, and known limitations.
-
-**Acceptance**
-
-- Clean install and upgrade instructions.
-- Release artifacts are checksummed and reproducible where practical.
-- Compatibility tests pass.
+- Run `cargo-fuzz` campaign (`decode_stream`, `decode_codecs`) on Linux nightly.
+- Publish reproducible benchmark report comparing against `zstd`, `lz4`, `brotli`, `gzip`, and `xz`.
+- Freeze NXC as `format_major = 1` (remove provisional notice in `FORMAT_SPEC.md`).
+- Stabilize Rust public API and tag `v1.0.0` release binaries.
 
 ### After 1.0
 
