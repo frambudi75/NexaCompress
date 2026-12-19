@@ -554,40 +554,55 @@ fn toggle_context_menu(currently_installed: bool) -> Result<bool, String> {
     }
 
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let exe_str = exe.display().to_string();
-    let compress_cmd = format!("\"{exe_str}\" --compress \"%1\"");
-    let extract_cmd = format!("\"{exe_str}\" --extract \"%1\"");
+    let gui_str = exe.display().to_string();
+    let cli_exe = exe
+        .parent()
+        .map(|d| d.join("nxc.exe"))
+        .filter(|p| p.exists())
+        .unwrap_or_else(|| exe.clone());
+    let cli_str = cli_exe.display().to_string();
 
-    reg_add(
+    for root in [
         r"HKCU\Software\Classes\*\shell\NexaCompress",
-        None,
-        "Compress with NexaCompress (.nxc)",
-    )?;
-    reg_add(
-        r"HKCU\Software\Classes\*\shell\NexaCompress",
-        Some("Icon"),
-        &exe_str,
-    )?;
-    reg_add(
-        r"HKCU\Software\Classes\*\shell\NexaCompress\command",
-        None,
-        &compress_cmd,
-    )?;
-    reg_add(
         r"HKCU\Software\Classes\Directory\shell\NexaCompress",
-        None,
-        "Compress folder with NexaCompress (.nxc)",
-    )?;
-    reg_add(
-        r"HKCU\Software\Classes\Directory\shell\NexaCompress",
-        Some("Icon"),
-        &exe_str,
-    )?;
-    reg_add(
-        r"HKCU\Software\Classes\Directory\shell\NexaCompress\command",
-        None,
-        &compress_cmd,
-    )?;
+    ] {
+        reg_add(root, Some("MUIVerb"), "NexaCompress")?;
+        reg_add(root, Some("Icon"), &gui_str)?;
+        reg_add(root, Some("SubCommands"), "")?;
+
+        let s1 = format!(r"{root}\shell\01_fast");
+        reg_add(&s1, None, "Compress (Fast) -> .nxc")?;
+        reg_add(
+            &format!(r"{s1}\command"),
+            None,
+            &format!("\"{cli_str}\" compress \"%1\" --profile fast --policy normal"),
+        )?;
+
+        let s2 = format!(r"{root}\shell\02_balanced");
+        reg_add(&s2, None, "Compress (Balanced) -> .nxc")?;
+        reg_add(
+            &format!(r"{s2}\command"),
+            None,
+            &format!("\"{cli_str}\" compress \"%1\" --profile balanced --policy normal"),
+        )?;
+
+        let s3 = format!(r"{root}\shell\03_max");
+        reg_add(&s3, None, "Compress (Max) -> .nxc")?;
+        reg_add(
+            &format!(r"{s3}\command"),
+            None,
+            &format!("\"{cli_str}\" compress \"%1\" --profile max --policy normal"),
+        )?;
+
+        let s4 = format!(r"{root}\shell\04_gui");
+        reg_add(&s4, None, "Open in NexaCompress...")?;
+        reg_add(
+            &format!(r"{s4}\command"),
+            None,
+            &format!("\"{gui_str}\" \"%1\""),
+        )?;
+    }
+
     reg_add(r"HKCU\Software\Classes\.nxc", None, "NexaCompress.Archive")?;
     reg_add(
         r"HKCU\Software\Classes\NexaCompress.Archive",
@@ -595,19 +610,24 @@ fn toggle_context_menu(currently_installed: bool) -> Result<bool, String> {
         "NexaCompress Archive",
     )?;
     reg_add(
-        r"HKCU\Software\Classes\NexaCompress.Archive\shell\extract",
+        r"HKCU\Software\Classes\NexaCompress.Archive\shell\01_extract",
         None,
-        "Extract with NexaCompress",
+        "Extract here (NexaCompress)",
     )?;
     reg_add(
-        r"HKCU\Software\Classes\NexaCompress.Archive\shell\extract\command",
+        r"HKCU\Software\Classes\NexaCompress.Archive\shell\01_extract\command",
         None,
-        &extract_cmd,
+        &format!("\"{cli_str}\" decompress \"%1\" --auto"),
     )?;
     reg_add(
-        r"HKCU\Software\Classes\NexaCompress.Archive\shell\open\command",
+        r"HKCU\Software\Classes\NexaCompress.Archive\shell\02_gui",
         None,
-        &extract_cmd,
+        "Open in NexaCompress...",
+    )?;
+    reg_add(
+        r"HKCU\Software\Classes\NexaCompress.Archive\shell\02_gui\command",
+        None,
+        &format!("\"{gui_str}\" \"%1\""),
     )?;
 
     Ok(true)

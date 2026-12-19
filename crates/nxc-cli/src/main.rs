@@ -40,8 +40,15 @@ fn run(args: Vec<String>) -> Result<()> {
             );
         }
         "decompress" => {
-            let (input, output, as_dir) = parse_decompress_args(&args[1..])?;
-            let stats = if as_dir {
+            let (input, output, as_dir, auto_detect) = parse_decompress_args(&args[1..])?;
+            let stats = if auto_detect {
+                let is_tar = engine.is_tar_archive(&input).unwrap_or(false);
+                if is_tar {
+                    engine.decompress_dir(&input, &output, None, None)?
+                } else {
+                    engine.decompress_file(&input, &output)?
+                }
+            } else if as_dir {
                 engine.decompress_dir(&input, &output, None, None)?
             } else {
                 engine.decompress_file(&input, &output)?
@@ -196,15 +203,20 @@ fn parse_compress_args(
     if let Some(m) = memory_override {
         limits.memory_budget = m;
     }
-    let src = input.ok_or(Error::MalformedFormat("expected: <input> -o <output>"))?;
-    let dst = output.ok_or(Error::MalformedFormat("expected: <input> -o <output>"))?;
+    let src = input.ok_or(Error::MalformedFormat("expected: <input> [-o <output>]"))?;
+    let dst = output.unwrap_or_else(|| {
+        let parent = src.parent().unwrap_or_else(|| std::path::Path::new("."));
+        let name = src.file_name().and_then(|s| s.to_str()).unwrap_or("output");
+        parent.join(format!("{name}.nxc"))
+    });
     Ok((src, dst, profile, limits, chunk_size, write_index))
 }
 
-fn parse_decompress_args(args: &[String]) -> Result<(PathBuf, PathBuf, bool)> {
+fn parse_decompress_args(args: &[String]) -> Result<(PathBuf, PathBuf, bool, bool)> {
     let mut input: Option<PathBuf> = None;
     let mut output: Option<PathBuf> = None;
     let mut as_dir = false;
+    let mut auto_detect = false;
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
@@ -216,18 +228,24 @@ fn parse_decompress_args(args: &[String]) -> Result<(PathBuf, PathBuf, bool)> {
                 output = Some(PathBuf::from(val));
             }
             "--dir" => as_dir = true,
+            "--auto" => auto_detect = true,
             arg if input.is_none() => input = Some(PathBuf::from(arg)),
             _ => return Err(Error::MalformedFormat("unexpected argument")),
         }
         i += 1;
     }
     let src = input.ok_or(Error::MalformedFormat(
-        "expected: <input> -o <output> [--dir]",
+        "expected: <input> [-o <output|dir>] [--dir|--auto]",
     ))?;
-    let dst = output.ok_or(Error::MalformedFormat(
-        "expected: <input> -o <output> [--dir]",
-    ))?;
-    Ok((src, dst, as_dir))
+    let dst = output.unwrap_or_else(|| {
+        let parent = src.parent().unwrap_or_else(|| std::path::Path::new("."));
+        let stem = src
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("extracted");
+        parent.join(stem)
+    });
+    Ok((src, dst, as_dir, auto_detect))
 }
 
 fn parse_single_arg(args: &[String]) -> Result<PathBuf> {

@@ -215,6 +215,7 @@ mod windows_app {
         }
 
         let gui = dir.join("nxc-gui.exe").display().to_string();
+        let cli = dir.join("nxc.exe").display().to_string();
         let setup = dir.join("nxc-setup.exe").display().to_string();
 
         if add_path {
@@ -236,38 +237,47 @@ mod windows_app {
         }
 
         if context_menu {
-            let comp = format!("\"{gui}\" --compress \"%1\"");
-            let ext = format!("\"{gui}\" --extract \"%1\"");
-            reg_add(
+            for root in [
                 r"HKCU\Software\Classes\*\shell\NexaCompress",
-                None,
-                "Compress with NexaCompress (.nxc)",
-            )?;
-            reg_add(
-                r"HKCU\Software\Classes\*\shell\NexaCompress",
-                Some("Icon"),
-                &gui,
-            )?;
-            reg_add(
-                r"HKCU\Software\Classes\*\shell\NexaCompress\command",
-                None,
-                &comp,
-            )?;
-            reg_add(
                 r"HKCU\Software\Classes\Directory\shell\NexaCompress",
-                None,
-                "Compress folder with NexaCompress (.nxc)",
-            )?;
-            reg_add(
-                r"HKCU\Software\Classes\Directory\shell\NexaCompress",
-                Some("Icon"),
-                &gui,
-            )?;
-            reg_add(
-                r"HKCU\Software\Classes\Directory\shell\NexaCompress\command",
-                None,
-                &comp,
-            )?;
+            ] {
+                reg_add(root, Some("MUIVerb"), "NexaCompress")?;
+                reg_add(root, Some("Icon"), &gui)?;
+                reg_add(root, Some("SubCommands"), "")?;
+
+                let s1 = format!(r"{root}\shell\01_fast");
+                reg_add(&s1, None, "Compress (Fast) -> .nxc")?;
+                reg_add(
+                    &format!(r"{s1}\command"),
+                    None,
+                    &format!("\"{cli}\" compress \"%1\" --profile fast --policy normal"),
+                )?;
+
+                let s2 = format!(r"{root}\shell\02_balanced");
+                reg_add(&s2, None, "Compress (Balanced) -> .nxc")?;
+                reg_add(
+                    &format!(r"{s2}\command"),
+                    None,
+                    &format!("\"{cli}\" compress \"%1\" --profile balanced --policy normal"),
+                )?;
+
+                let s3 = format!(r"{root}\shell\03_max");
+                reg_add(&s3, None, "Compress (Max) -> .nxc")?;
+                reg_add(
+                    &format!(r"{s3}\command"),
+                    None,
+                    &format!("\"{cli}\" compress \"%1\" --profile max --policy normal"),
+                )?;
+
+                let s4 = format!(r"{root}\shell\04_gui");
+                reg_add(&s4, None, "Open in NexaCompress...")?;
+                reg_add(
+                    &format!(r"{s4}\command"),
+                    None,
+                    &format!("\"{gui}\" \"%1\""),
+                )?;
+            }
+
             reg_add(r"HKCU\Software\Classes\.nxc", None, "NexaCompress.Archive")?;
             reg_add(
                 r"HKCU\Software\Classes\NexaCompress.Archive",
@@ -275,19 +285,24 @@ mod windows_app {
                 "NexaCompress Archive",
             )?;
             reg_add(
-                r"HKCU\Software\Classes\NexaCompress.Archive\shell\extract",
+                r"HKCU\Software\Classes\NexaCompress.Archive\shell\01_extract",
                 None,
-                "Extract with NexaCompress",
+                "Extract here (NexaCompress)",
             )?;
             reg_add(
-                r"HKCU\Software\Classes\NexaCompress.Archive\shell\extract\command",
+                r"HKCU\Software\Classes\NexaCompress.Archive\shell\01_extract\command",
                 None,
-                &ext,
+                &format!("\"{cli}\" decompress \"%1\" --auto"),
             )?;
             reg_add(
-                r"HKCU\Software\Classes\NexaCompress.Archive\shell\open\command",
+                r"HKCU\Software\Classes\NexaCompress.Archive\shell\02_gui",
                 None,
-                &ext,
+                "Open in NexaCompress...",
+            )?;
+            reg_add(
+                r"HKCU\Software\Classes\NexaCompress.Archive\shell\02_gui\command",
+                None,
+                &format!("\"{gui}\" \"%1\""),
             )?;
         }
 
