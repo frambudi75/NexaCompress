@@ -31,10 +31,12 @@ fn main() -> eframe::Result {
 }
 
 fn apply_theme(ctx: &egui::Context) {
+    ctx.set_theme(egui::Theme::Dark);
     let mut visuals = egui::Visuals::dark();
     visuals.panel_fill = Color32::from_rgb(15, 23, 42);
     visuals.window_fill = Color32::from_rgb(15, 23, 42);
     visuals.extreme_bg_color = Color32::from_rgb(11, 17, 32);
+    visuals.override_text_color = Some(Color32::from_rgb(226, 232, 240));
     visuals.widgets.inactive.bg_fill = Color32::from_rgb(30, 41, 59);
     visuals.widgets.inactive.weak_bg_fill = Color32::from_rgb(30, 41, 59);
     visuals.widgets.hovered.bg_fill = Color32::from_rgb(51, 65, 85);
@@ -180,7 +182,11 @@ impl eframe::App for App {
         }
 
         egui::CentralPanel::default()
-            .frame(Frame::central_panel(&ctx.style()).inner_margin(Margin::same(16)))
+            .frame(
+                Frame::new()
+                    .fill(Color32::from_rgb(15, 23, 42))
+                    .inner_margin(Margin::same(16)),
+            )
             .show(ctx, |ui| {
                 // Header
                 ui.horizontal(|ui| {
@@ -223,6 +229,7 @@ impl eframe::App for App {
 
                 // Source card
                 card_frame().show(ui, |ui| {
+                    ui.set_width(ui.available_width());
                     ui.horizontal(|ui| {
                         ui.label(RichText::new("Sumber").strong());
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -271,6 +278,7 @@ impl eframe::App for App {
 
                 // Options & Actions card
                 card_frame().show(ui, |ui| {
+                    ui.set_width(ui.available_width());
                     ui.horizontal(|ui| {
                         ui.label(RichText::new("Profil:").strong());
                         ui.selectable_value(&mut self.profile, Profile::Fast, "Fast");
@@ -396,6 +404,7 @@ impl eframe::App for App {
 
                 // Output log card
                 card_frame().show(ui, |ui| {
+                    ui.set_width(ui.available_width());
                     egui::ScrollArea::vertical().show(ui, |ui| {
                         ui.add(
                             egui::TextEdit::multiline(&mut self.output)

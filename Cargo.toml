@@ -9,6 +9,7 @@ members = [
     "crates/nxc-bench",
     "crates/nxc-service",
     "crates/nxc-gui",
+    "crates/nxc-setup",
 ]
 
 [workspace.package]

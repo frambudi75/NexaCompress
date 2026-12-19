@@ -1,0 +1,17 @@
+[package]
+name = "nxc-setup"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Standalone Windows GUI installer for NexaCompress"
+
+[[bin]]
+name = "nxc-setup"
+path = "src/main.rs"
+
+[dependencies]
+eframe = "0.31"
+
+[lints]
+workspace = true
