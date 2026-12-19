@@ -10,7 +10,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use eframe::egui::{self, Color32, CornerRadius, Frame, Margin, RichText, Stroke};
-use nexacompress::{CancelToken, Compressor, Limits, Profile, ResourcePolicy};
+use nexacompress::{ArchiveEntry, CancelToken, Compressor, Limits, Profile, ResourcePolicy};
 
 fn main() -> eframe::Result {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -161,6 +161,8 @@ enum ResultState {
     Error(String),
 }
 
+type PreviewResult = Result<(bool, Vec<ArchiveEntry>), String>;
+
 struct App {
     input_path: String,
     profile: Profile,
@@ -174,6 +176,9 @@ struct App {
     total_bytes: u64,
     started_at: Option<Instant>,
     context_menu_installed: bool,
+    preview_entries: Vec<ArchiveEntry>,
+    preview_is_tar: bool,
+    preview_rx: Option<Receiver<PreviewResult>>,
 }
 
 impl App {
@@ -191,6 +196,9 @@ impl App {
             total_bytes: 0,
             started_at: None,
             context_menu_installed: is_context_menu_registered(),
+            preview_entries: Vec::new(),
+            preview_is_tar: false,
+            preview_rx: None,
         };
 
         if args.len() >= 2 && args[0] == "--compress" {
@@ -203,9 +211,34 @@ impl App {
             app.input_path = src.display().to_string();
             app.launch_auto_extract(ctx, src);
         } else if let Some(first) = args.first() {
-            app.input_path = first.clone();
+            app.set_source(ctx, PathBuf::from(first));
         }
         app
+    }
+
+    fn set_source(&mut self, ctx: &egui::Context, path: PathBuf) {
+        self.input_path = path.display().to_string();
+        self.launch_preview(ctx, path);
+    }
+
+    fn launch_preview(&mut self, ctx: &egui::Context, src: PathBuf) {
+        self.preview_entries.clear();
+        self.preview_is_tar = false;
+        self.preview_rx = None;
+        let is_nxc = src
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| e.eq_ignore_ascii_case("nxc"));
+        if !is_nxc || !src.is_file() {
+            return;
+        }
+        let (tx, rx) = mpsc::channel();
+        self.preview_rx = Some(rx);
+        let ctx = ctx.clone();
+        thread::spawn(move || {
+            let _ = tx.send(load_archive_preview(&src));
+            ctx.request_repaint();
+        });
     }
 
     fn start_task<F>(
@@ -292,9 +325,29 @@ impl eframe::App for App {
             }
         }
 
+        if let Some(rx) = &self.preview_rx {
+            match rx.try_recv() {
+                Ok(Ok((is_tar, entries))) => {
+                    self.preview_is_tar = is_tar;
+                    self.preview_entries = entries;
+                    self.preview_rx = None;
+                }
+                Ok(Err(err)) => {
+                    self.result = ResultState::Error(err);
+                    self.preview_rx = None;
+                }
+                Err(mpsc::TryRecvError::Empty) => {
+                    ctx.request_repaint_after(Duration::from_millis(100));
+                }
+                Err(mpsc::TryRecvError::Disconnected) => {
+                    self.preview_rx = None;
+                }
+            }
+        }
+
         let dropped = ctx.input(|i| i.raw.dropped_files.first().and_then(|f| f.path.clone()));
         if let Some(path) = dropped {
-            self.input_path = path.display().to_string();
+            self.set_source(ctx, path);
         }
 
         let p = palette(self.dark_mode);
@@ -354,7 +407,7 @@ impl eframe::App for App {
                         .clicked()
                     {
                         if let Some(path) = rfd::FileDialog::new().pick_file() {
-                            self.input_path = path.display().to_string();
+                            self.set_source(ctx, path);
                         }
                     }
                     if ui
@@ -362,7 +415,7 @@ impl eframe::App for App {
                         .clicked()
                     {
                         if let Some(path) = rfd::FileDialog::new().pick_folder() {
-                            self.input_path = path.display().to_string();
+                            self.set_source(ctx, path);
                         }
                     }
                 });
@@ -529,24 +582,125 @@ impl eframe::App for App {
                             ui.available_width(),
                             ui.available_height().max(120.0),
                         ));
-                        egui::ScrollArea::vertical().show(ui, |ui| match &self.result {
-                            ResultState::Empty => {
-                                ui.label(
-                                    RichText::new(
-                                        "Pilih file atau folder di atas, lalu klik Compress, Extract, Info, Test, atau Benchmark.",
-                                    )
-                                    .color(p.muted),
-                                );
+                        egui::ScrollArea::vertical().show(ui, |ui| {
+                            if self.preview_rx.is_some() {
+                                ui.label(RichText::new("Memuat daftar isi arsip...").color(p.accent));
                             }
-                            ResultState::Success(text) => {
-                                ui.label(RichText::new(text).monospace().color(p.text));
+                            if !self.preview_entries.is_empty() {
+                                let total: u64 = self.preview_entries.iter().map(|e| e.size).sum();
+                                ui.horizontal(|ui| {
+                                    ui.label(
+                                        RichText::new(format!(
+                                            "Isi Arsip: {} item ({})",
+                                            self.preview_entries.len(),
+                                            format_bytes(total)
+                                        ))
+                                        .strong()
+                                        .color(p.text),
+                                    );
+                                    if ui
+                                        .add_enabled(!self.busy, egui::Button::new("Extract Here"))
+                                        .clicked()
+                                    {
+                                        let src = PathBuf::from(self.input_path.trim());
+                                        self.launch_auto_extract(ctx, src);
+                                    }
+                                });
+                                ui.separator();
+
+                                let src_arc = PathBuf::from(self.input_path.trim());
+                                let is_tar = self.preview_is_tar;
+                                let mut pending_action: Option<(String, PathBuf, bool)> = None;
+                                for entry in &self.preview_entries {
+                                    ui.horizontal(|ui| {
+                                        let (tag, tag_col) = if entry.is_dir {
+                                            ("[DIR]", p.muted)
+                                        } else {
+                                            ("[FILE]", p.accent)
+                                        };
+                                        ui.label(RichText::new(tag).monospace().color(tag_col));
+                                        ui.label(RichText::new(&entry.path).monospace().color(p.text));
+                                        ui.with_layout(
+                                            egui::Layout::right_to_left(egui::Align::Center),
+                                            |ui| {
+                                                if !entry.is_dir {
+                                                    let file_name = Path::new(&entry.path)
+                                                        .file_name()
+                                                        .and_then(|s| s.to_str())
+                                                        .unwrap_or("extracted")
+                                                        .to_string();
+                                                    if ui
+                                                        .add_enabled(
+                                                            !self.busy,
+                                                            egui::Button::new("Save..."),
+                                                        )
+                                                        .clicked()
+                                                    {
+                                                        if let Some(dst) = rfd::FileDialog::new()
+                                                            .set_file_name(&file_name)
+                                                            .save_file()
+                                                        {
+                                                            pending_action =
+                                                                Some((entry.path.clone(), dst, false));
+                                                        }
+                                                    }
+                                                    if ui
+                                                        .add_enabled(
+                                                            !self.busy,
+                                                            egui::Button::new("Open"),
+                                                        )
+                                                        .clicked()
+                                                    {
+                                                        let tmp = std::env::temp_dir()
+                                                            .join("NexaCompressPreview")
+                                                            .join(&file_name);
+                                                        pending_action =
+                                                            Some((entry.path.clone(), tmp, true));
+                                                    }
+                                                    ui.label(
+                                                        RichText::new(format_bytes(entry.size))
+                                                            .monospace()
+                                                            .color(p.muted),
+                                                    );
+                                                }
+                                            },
+                                        );
+                                    });
+                                }
+                                if let Some((ep, dst, open_after)) = pending_action {
+                                    self.start_task(ctx, None, 0, move |_| {
+                                        extract_preview_entry(&src_arc, is_tar, &ep, &dst)?;
+                                        if open_after {
+                                            open_with_os(&dst)?;
+                                            Ok(format!("Membuka {} ({})", ep, dst.display()))
+                                        } else {
+                                            Ok(format!("Berhasil ekstrak {} ke {}", ep, dst.display()))
+                                        }
+                                    });
+                                }
+                                ui.separator();
                             }
-                            ResultState::Error(err) => {
-                                ui.label(
-                                    RichText::new(format!("Gagal: {err}"))
-                                        .monospace()
-                                        .color(Color32::from_rgb(239, 68, 68)),
-                                );
+
+                            match &self.result {
+                                ResultState::Empty if self.preview_entries.is_empty() && self.preview_rx.is_none() => {
+                                    ui.label(
+                                        RichText::new(
+                                            "Pilih file atau folder di atas, lalu klik Compress, Extract, Info, Test, atau Benchmark.",
+                                        )
+                                        .color(p.muted),
+                                    );
+                                }
+                                ResultState::Empty => {}
+                                ResultState::Success(text) => {
+                                    ui.label(RichText::new(text).monospace().color(p.text));
+                                }
+                                ResultState::Error(err) => {
+                                    ui.label(
+                                        RichText::new(format!("Gagal: {err}"))
+                                            .monospace()
+                                            .color(Color32::from_rgb(239, 68, 68)),
+                                    );
+                                }
                             }
                         });
                     });
@@ -558,6 +712,90 @@ fn default_compress_dest(src: &Path) -> PathBuf {
     let parent = src.parent().unwrap_or_else(|| Path::new("."));
     let base = src.file_name().and_then(|s| s.to_str()).unwrap_or("output");
     parent.join(format!("{base}.nxc"))
+}
+
+fn load_archive_preview(src: &Path) -> Result<(bool, Vec<ArchiveEntry>), String> {
+    let engine = Compressor::new(Limits::default()).map_err(|e| e.to_string())?;
+    if engine.is_tar_archive(src).map_err(|e| e.to_string())? {
+        let entries = engine.list_dir_entries(src).map_err(|e| e.to_string())?;
+        Ok((true, entries))
+    } else {
+        let f = std::fs::File::open(src).map_err(|e| e.to_string())?;
+        let info = engine
+            .inspect_reader(std::io::BufReader::new(f))
+            .map_err(|e| e.to_string())?;
+        let name = src
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("file")
+            .to_string();
+        Ok((
+            false,
+            vec![ArchiveEntry {
+                path: name,
+                size: info.total_uncompressed,
+                is_dir: false,
+            }],
+        ))
+    }
+}
+
+fn extract_preview_entry(
+    src: &Path,
+    is_tar: bool,
+    entry_path: &str,
+    dst: &Path,
+) -> Result<(), String> {
+    let engine = Compressor::new(Limits::default()).map_err(|e| e.to_string())?;
+    if is_tar {
+        engine
+            .extract_dir_entry(src, entry_path, dst)
+            .map_err(|e| e.to_string())
+    } else {
+        if let Some(parent) = dst.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        engine
+            .decompress_file(src, dst)
+            .map_err(|e| e.to_string())?;
+        Ok(())
+    }
+}
+
+fn open_with_os(path: &Path) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        std::process::Command::new("cmd")
+            .args(["/C", "start", "", &path.display().to_string()])
+            .creation_flags(0x0800_0000)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    #[cfg(not(windows))]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(path)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+fn format_bytes(bytes: u64) -> String {
+    const KIB: f64 = 1024.0;
+    const MIB: f64 = KIB * 1024.0;
+    const GIB: f64 = MIB * 1024.0;
+    let b = bytes as f64;
+    if b >= GIB {
+        format!("{:.2} GiB", b / GIB)
+    } else if b >= MIB {
+        format!("{:.2} MiB", b / MIB)
+    } else if b >= KIB {
+        format!("{:.1} KiB", b / KIB)
+    } else {
+        format!("{bytes} B")
+    }
 }
 
 fn run_auto_extract(
@@ -658,6 +896,11 @@ fn toggle_context_menu(currently_installed: bool) -> Result<bool, String> {
         r"HKCU\Software\Classes\NexaCompress.Archive",
         None,
         "NexaCompress Archive",
+    )?;
+    reg_add(
+        r"HKCU\Software\Classes\NexaCompress.Archive\shell",
+        None,
+        "02_gui",
     )?;
     reg_add(
         r"HKCU\Software\Classes\NexaCompress.Archive\shell\01_extract",

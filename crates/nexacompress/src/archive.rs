@@ -14,6 +14,17 @@ use crate::{Compressor, StreamStats, decode_chunk_record, write_atomic};
 
 const BLOCK: usize = 512;
 
+/// Entry metadata inside a `.nxc` folder archive.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ArchiveEntry {
+    /// Sanitized relative path inside the archive.
+    pub path: String,
+    /// Uncompressed size in bytes (0 for directories).
+    pub size: u64,
+    /// Whether this entry is a directory.
+    pub is_dir: bool,
+}
+
 /// Peeks at the first chunk of an NXC file to detect whether it holds a `ustar` folder archive.
 pub fn is_tar_archive(engine: &Compressor, path: &Path) -> Result<bool> {
     let mut reader = StreamReader::open(BufReader::new(File::open(path)?), engine.limits())?;
@@ -61,6 +72,112 @@ pub fn compress_dir(
     })
 }
 
+/// Lists all sanitized entries inside a `.nxc` `ustar` folder archive without writing to disk.
+pub fn list_dir_entries(engine: &Compressor, src_file: &Path) -> Result<Vec<ArchiveEntry>> {
+    with_tar_stream(engine, src_file, |reader| {
+        let mut entries = Vec::new();
+        let mut hdr = [0u8; BLOCK];
+        let dummy_root = Path::new(".");
+        while let Some((full_name, size, typeflag)) = read_tar_entry_header(reader, &mut hdr)? {
+            let _ = sanitize_rel_path(dummy_root, &full_name)?;
+            match typeflag {
+                b'5' => entries.push(ArchiveEntry {
+                    path: full_name,
+                    size: 0,
+                    is_dir: true,
+                }),
+                b'0' | 0 => {
+                    entries.push(ArchiveEntry {
+                        path: full_name,
+                        size,
+                        is_dir: false,
+                    });
+                    copy_tar_payload(reader, size, None)?;
+                }
+                _ => {
+                    return Err(Error::UnsupportedFeature(
+                        "archive contains unsupported entry type (symlinks/devices disallowed)",
+                    ));
+                }
+            }
+        }
+        Ok(entries)
+    })
+}
+
+/// Extracts a single file entry from a `.nxc` `ustar` folder archive into `dst_file`.
+pub fn extract_dir_entry(
+    engine: &Compressor,
+    src_file: &Path,
+    entry_path: &str,
+    dst_file: &Path,
+) -> Result<()> {
+    let target_name = entry_path.to_owned();
+    let dst_owned = dst_file.to_path_buf();
+    let max_out = engine.limits().max_total_output;
+    with_tar_stream(engine, src_file, move |reader| {
+        let mut hdr = [0u8; BLOCK];
+        let dummy_root = Path::new(".");
+        loop {
+            let Some((full_name, size, typeflag)) = read_tar_entry_header(reader, &mut hdr)? else {
+                return Err(Error::MalformedFormat("archive entry not found"));
+            };
+            let _ = sanitize_rel_path(dummy_root, &full_name)?;
+            match typeflag {
+                b'5' => {}
+                b'0' | 0 => {
+                    if full_name == target_name {
+                        if let Some(max) = max_out {
+                            if size > max {
+                                return Err(Error::LimitExceeded(
+                                    "extracted archive exceeds limit",
+                                ));
+                            }
+                        }
+                        if let Some(parent) = dst_owned.parent() {
+                            fs::create_dir_all(parent)?;
+                        }
+                        let mut out = BufWriter::new(File::create(&dst_owned)?);
+                        copy_tar_payload(reader, size, Some(&mut out))?;
+                        out.flush()?;
+                        return Ok(());
+                    }
+                    copy_tar_payload(reader, size, None)?;
+                }
+                _ => {
+                    return Err(Error::UnsupportedFeature(
+                        "archive contains unsupported entry type (symlinks/devices disallowed)",
+                    ));
+                }
+            }
+        }
+    })
+}
+
+fn with_tar_stream<T, F>(engine: &Compressor, src_file: &Path, f: F) -> Result<T>
+where
+    T: Send,
+    F: FnOnce(&mut ChannelReader) -> Result<T> + Send,
+{
+    let (tx, rx) = mpsc::sync_channel::<Result<Vec<u8>>>(8);
+    thread::scope(|s| -> Result<T> {
+        let consumer = s.spawn(move || -> Result<T> {
+            let mut reader = ChannelReader::new(rx);
+            f(&mut reader)
+        });
+        let file = BufReader::new(File::open(src_file)?);
+        let writer = ChannelWriter::new(tx);
+        let decomp_res = engine.decompress_reader_with_progress(file, writer, None, None);
+        let out = consumer.join().map_err(|_| Error::Cancelled)??;
+        // Early consumer exit (e.g., single-entry extract) drops rx and causes BrokenPipe in writer.
+        if let Err(err) = decomp_res {
+            if !matches!(&err, Error::Io(io_err) if io_err.kind() == io::ErrorKind::BrokenPipe) {
+                return Err(err);
+            }
+        }
+        Ok(out)
+    })
+}
 /// Decompresses a `.tar.nxc` archive into `dst_dir`, rejecting unsafe paths and symlinks.
 pub fn decompress_dir(
     engine: &Compressor,
@@ -304,25 +421,8 @@ fn extract_tar_stream<R: Read>(
     let mut hdr = [0u8; BLOCK];
     let mut total_extracted = 0u64;
 
-    loop {
-        if !read_exact_or_eof(reader, &mut hdr)? {
-            return Err(Error::Truncated);
-        }
-        if hdr.iter().all(|&b| b == 0) {
-            break;
-        }
-        verify_tar_checksum(&hdr)?;
-
-        let name = parse_cstr(&hdr[0..100])?;
-        let prefix = parse_cstr(&hdr[345..500])?;
-        let full_name = if prefix.is_empty() {
-            name.to_string()
-        } else {
-            format!("{prefix}/{name}")
-        };
+    while let Some((full_name, size, typeflag)) = read_tar_entry_header(reader, &mut hdr)? {
         let target = sanitize_rel_path(dst_dir, &full_name)?;
-        let size = parse_octal(&hdr[124..136])?;
-        let typeflag = hdr[156];
 
         match typeflag {
             b'5' => {
@@ -341,32 +441,8 @@ fn extract_tar_stream<R: Read>(
                     fs::create_dir_all(parent)?;
                 }
                 let mut out = BufWriter::new(File::create(&target)?);
-                let mut remaining = size;
-                let mut buf = [0u8; 64 * 1024];
-                while remaining > 0 {
-                    let to_read = remaining.min(buf.len() as u64) as usize;
-                    reader.read_exact(&mut buf[..to_read]).map_err(|e| {
-                        if e.kind() == io::ErrorKind::UnexpectedEof {
-                            Error::Truncated
-                        } else {
-                            Error::Io(e)
-                        }
-                    })?;
-                    out.write_all(&buf[..to_read])?;
-                    remaining -= to_read as u64;
-                }
+                copy_tar_payload(reader, size, Some(&mut out))?;
                 out.flush()?;
-                let rem = (size % BLOCK as u64) as usize;
-                if rem != 0 {
-                    let mut pad = [0u8; BLOCK];
-                    reader.read_exact(&mut pad[..BLOCK - rem]).map_err(|e| {
-                        if e.kind() == io::ErrorKind::UnexpectedEof {
-                            Error::Truncated
-                        } else {
-                            Error::Io(e)
-                        }
-                    })?;
-                }
             }
             _ => {
                 return Err(Error::UnsupportedFeature(
@@ -374,6 +450,65 @@ fn extract_tar_stream<R: Read>(
                 ));
             }
         }
+    }
+    Ok(())
+}
+
+fn read_tar_entry_header<R: Read>(
+    reader: &mut R,
+    hdr: &mut [u8; BLOCK],
+) -> Result<Option<(String, u64, u8)>> {
+    if !read_exact_or_eof(reader, hdr)? {
+        return Err(Error::Truncated);
+    }
+    if hdr.iter().all(|&b| b == 0) {
+        return Ok(None);
+    }
+    verify_tar_checksum(hdr)?;
+
+    let name = parse_cstr(&hdr[0..100])?;
+    let prefix = parse_cstr(&hdr[345..500])?;
+    let full_name = if prefix.is_empty() {
+        name.to_string()
+    } else {
+        format!("{prefix}/{name}")
+    };
+    let size = parse_octal(&hdr[124..136])?;
+    let typeflag = hdr[156];
+    Ok(Some((full_name, size, typeflag)))
+}
+
+fn copy_tar_payload<R: Read>(
+    reader: &mut R,
+    size: u64,
+    mut out: Option<&mut dyn Write>,
+) -> Result<()> {
+    let mut remaining = size;
+    let mut buf = [0u8; 64 * 1024];
+    while remaining > 0 {
+        let to_read = remaining.min(buf.len() as u64) as usize;
+        reader.read_exact(&mut buf[..to_read]).map_err(|e| {
+            if e.kind() == io::ErrorKind::UnexpectedEof {
+                Error::Truncated
+            } else {
+                Error::Io(e)
+            }
+        })?;
+        if let Some(ref mut w) = out {
+            w.write_all(&buf[..to_read])?;
+        }
+        remaining -= to_read as u64;
+    }
+    let rem = (size % BLOCK as u64) as usize;
+    if rem != 0 {
+        let mut pad = [0u8; BLOCK];
+        reader.read_exact(&mut pad[..BLOCK - rem]).map_err(|e| {
+            if e.kind() == io::ErrorKind::UnexpectedEof {
+                Error::Truncated
+            } else {
+                Error::Io(e)
+            }
+        })?;
     }
     Ok(())
 }

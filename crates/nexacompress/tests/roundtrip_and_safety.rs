@@ -379,6 +379,20 @@ fn folder_compress_and_decompress_roundtrip_and_blocks_traversal() {
 
     let engine = Compressor::default();
     engine.compress_dir(&src, &archive, None, None).unwrap();
+
+    let entries = engine.list_dir_entries(&archive).unwrap();
+    assert!(entries.iter().any(|e| !e.is_dir && e.path == "a.txt"));
+    assert!(
+        entries
+            .iter()
+            .any(|e| !e.is_dir && e.path == "sub/b.bin" && e.size == 100)
+    );
+    let single_out = base.join("single_b.bin");
+    engine
+        .extract_dir_entry(&archive, "sub/b.bin", &single_out)
+        .unwrap();
+    assert_eq!(std::fs::read(&single_out).unwrap(), [0x5Au8; 100]);
+
     engine.decompress_dir(&archive, &dst, None, None).unwrap();
 
     assert_eq!(

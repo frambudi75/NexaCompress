@@ -9,6 +9,7 @@ use std::sync::{Arc, Mutex, mpsc};
 
 mod archive;
 
+pub use archive::ArchiveEntry;
 use nxc_codec::{decode_with_id, inverse_transform_with_id, select_best_pipeline};
 pub use nxc_core::{
     CancelToken, Codec, CodecId, Error, Limits, Profile, ResourcePolicy, Result, TransformId,
@@ -469,6 +470,21 @@ impl Compressor {
     /// Returns `true` if `path` is a `.nxc` stream containing a `ustar` folder archive.
     pub fn is_tar_archive(&self, path: &Path) -> Result<bool> {
         archive::is_tar_archive(self, path)
+    }
+
+    /// Lists entries inside a `.nxc` folder archive without writing files to disk.
+    pub fn list_dir_entries(&self, src_file: &Path) -> Result<Vec<ArchiveEntry>> {
+        archive::list_dir_entries(self, src_file)
+    }
+
+    /// Extracts a single file entry from a `.nxc` folder archive to `dst_file`.
+    pub fn extract_dir_entry(
+        &self,
+        src_file: &Path,
+        entry_path: &str,
+        dst_file: &Path,
+    ) -> Result<()> {
+        archive::extract_dir_entry(self, src_file, entry_path, dst_file)
     }
 }
 

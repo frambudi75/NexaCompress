@@ -284,6 +284,11 @@ mod windows_app {
                 "NexaCompress Archive",
             )?;
             reg_add(
+                r"HKCU\Software\Classes\NexaCompress.Archive\shell",
+                None,
+                "02_gui",
+            )?;
+            reg_add(
                 r"HKCU\Software\Classes\NexaCompress.Archive\shell\01_extract",
                 None,
                 "Extract here (NexaCompress)",

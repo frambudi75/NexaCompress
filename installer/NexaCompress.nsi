@@ -93,6 +93,7 @@ Section "Explorer Right-Click Menu" SecContextMenu
   ; .nxc file association
   WriteRegStr HKCU "Software\Classes\.nxc" "" "NexaCompress.Archive"
   WriteRegStr HKCU "Software\Classes\NexaCompress.Archive" "" "NexaCompress Archive"
+  WriteRegStr HKCU "Software\Classes\NexaCompress.Archive\shell" "" "02_gui"
   WriteRegStr HKCU "Software\Classes\NexaCompress.Archive\DefaultIcon" "" "$INSTDIR\nxc-gui.exe,0"
   WriteRegStr HKCU "Software\Classes\NexaCompress.Archive\shell\01_extract" "" "Extract here (NexaCompress)"
   WriteRegStr HKCU "Software\Classes\NexaCompress.Archive\shell\01_extract\command" "" '"$INSTDIR\nxc-gui.exe" --bg-extract "%1"'
