@@ -14,7 +14,7 @@ Panduan penggunaan **NexaCompress** (`nxc`, `nxc-gui`, `nxc-service`, dan instal
    - **Desktop & Start Menu Shortcuts**: shortcut ke `nxc-gui.exe`.
    - **Add to User PATH**: agar perintah `nxc` bisa langsung dijalankan dari PowerShell / CMD.
 
-### Linux (Build dari Source)
+### Linux (Standalone tanpa Docker)
 Pastikan toolchain Rust (`1.85+`) sudah terpasang:
 ```bash
 git clone https://github.com/frambudi75/NexaCompress.git
@@ -25,10 +25,36 @@ Binary hasil build berada di:
 - `./target/release/nxc`
 - `./target/release/nxc-service`
 
-Opsional, pasang ke `/usr/local/bin` agar bisa dipanggil dari mana saja:
+Pasang ke `/usr/local/bin` agar bisa dipanggil dari mana saja:
 ```bash
 sudo install -m 755 target/release/nxc /usr/local/bin/nxc
 sudo install -m 755 target/release/nxc-service /usr/local/bin/nxc-service
+```
+
+### Linux (Docker)
+Build image dari repository:
+```bash
+git clone https://github.com/frambudi75/NexaCompress.git
+cd NexaCompress
+docker build -f docker/Dockerfile -t nexacompress:latest .
+```
+
+Menjalankan HTTP service (`nxc-service`) di port `8080`:
+```bash
+docker run -d --name nxc-service \
+  -p 8080:8080 \
+  -e NXC_SERVICE_TOKEN="ganti-token-rahasia" \
+  -v /srv/data:/data \
+  nexacompress:latest
+```
+
+Menjalankan perintah CLI (`nxc`) sekali jalan lewat container pada folder `/srv/data`:
+```bash
+docker run --rm -v /srv/data:/data --entrypoint /usr/local/bin/nxc \
+  nexacompress:latest compress /data/backup -o /data/backup.nxc --profile balanced
+
+docker run --rm -v /srv/data:/data --entrypoint /usr/local/bin/nxc \
+  nexacompress:latest decompress /data/backup.nxc -o /data/restore --auto
 ```
 
 ---
