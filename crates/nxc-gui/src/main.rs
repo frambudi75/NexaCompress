@@ -14,6 +14,9 @@ use nexacompress::{CancelToken, Compressor, Limits, Profile, ResourcePolicy};
 
 fn main() -> eframe::Result {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if run_background_action(&args) {
+        return Ok(());
+    }
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([660.0, 480.0])
@@ -29,6 +32,59 @@ fn main() -> eframe::Result {
             Ok(Box::new(App::from_args(&cc.egui_ctx, &args, dark)))
         }),
     )
+}
+
+/// Runs right-click compress/extract silently without opening a GUI or console window.
+fn run_background_action(args: &[String]) -> bool {
+    let cli_args: Vec<&str> = match args {
+        [flag, path, profile] if flag == "--bg-compress" => {
+            vec!["compress", path, "--profile", profile, "--policy", "normal"]
+        }
+        [flag, path] if flag == "--bg-extract" => {
+            vec!["decompress", path, "--auto"]
+        }
+        _ => return false,
+    };
+
+    let cli_name = if cfg!(windows) { "nxc.exe" } else { "nxc" };
+    let cli_path = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|d| d.join(cli_name)))
+        .filter(|p| p.exists())
+        .unwrap_or_else(|| PathBuf::from(cli_name));
+
+    let mut cmd = std::process::Command::new(&cli_path);
+    cmd.args(&cli_args);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+
+    match cmd.output() {
+        Ok(out) if out.status.success() => {}
+        Ok(out) => {
+            let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
+            let msg = if err.is_empty() {
+                format!("Command exited with status {}", out.status)
+            } else {
+                err
+            };
+            rfd::MessageDialog::new()
+                .set_level(rfd::MessageLevel::Error)
+                .set_title("NexaCompress")
+                .set_description(&msg)
+                .show();
+        }
+        Err(e) => {
+            rfd::MessageDialog::new()
+                .set_level(rfd::MessageLevel::Error)
+                .set_title("NexaCompress")
+                .set_description(format!("Failed to run {}: {e}", cli_path.display()))
+                .show();
+        }
+    }
+    true
 }
 
 #[derive(Clone, Copy)]
@@ -555,12 +611,6 @@ fn toggle_context_menu(currently_installed: bool) -> Result<bool, String> {
 
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let gui_str = exe.display().to_string();
-    let cli_exe = exe
-        .parent()
-        .map(|d| d.join("nxc.exe"))
-        .filter(|p| p.exists())
-        .unwrap_or_else(|| exe.clone());
-    let cli_str = cli_exe.display().to_string();
 
     for root in [
         r"HKCU\Software\Classes\*\shell\NexaCompress",
@@ -575,7 +625,7 @@ fn toggle_context_menu(currently_installed: bool) -> Result<bool, String> {
         reg_add(
             &format!(r"{s1}\command"),
             None,
-            &format!("\"{cli_str}\" compress \"%1\" --profile fast --policy normal"),
+            &format!("\"{gui_str}\" --bg-compress \"%1\" fast"),
         )?;
 
         let s2 = format!(r"{root}\shell\02_balanced");
@@ -583,7 +633,7 @@ fn toggle_context_menu(currently_installed: bool) -> Result<bool, String> {
         reg_add(
             &format!(r"{s2}\command"),
             None,
-            &format!("\"{cli_str}\" compress \"%1\" --profile balanced --policy normal"),
+            &format!("\"{gui_str}\" --bg-compress \"%1\" balanced"),
         )?;
 
         let s3 = format!(r"{root}\shell\03_max");
@@ -591,7 +641,7 @@ fn toggle_context_menu(currently_installed: bool) -> Result<bool, String> {
         reg_add(
             &format!(r"{s3}\command"),
             None,
-            &format!("\"{cli_str}\" compress \"%1\" --profile max --policy normal"),
+            &format!("\"{gui_str}\" --bg-compress \"%1\" max"),
         )?;
 
         let s4 = format!(r"{root}\shell\04_gui");
@@ -617,7 +667,7 @@ fn toggle_context_menu(currently_installed: bool) -> Result<bool, String> {
     reg_add(
         r"HKCU\Software\Classes\NexaCompress.Archive\shell\01_extract\command",
         None,
-        &format!("\"{cli_str}\" decompress \"%1\" --auto"),
+        &format!("\"{gui_str}\" --bg-extract \"%1\""),
     )?;
     reg_add(
         r"HKCU\Software\Classes\NexaCompress.Archive\shell\02_gui",

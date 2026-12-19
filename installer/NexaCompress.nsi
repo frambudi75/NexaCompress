@@ -62,13 +62,13 @@ Section "Explorer Right-Click Menu" SecContextMenu
   WriteRegStr HKCU "Software\Classes\*\shell\NexaCompress" "SubCommands" ""
 
   WriteRegStr HKCU "Software\Classes\*\shell\NexaCompress\shell\01_fast" "" "Compress (Fast) -> .nxc"
-  WriteRegStr HKCU "Software\Classes\*\shell\NexaCompress\shell\01_fast\command" "" '"$INSTDIR\nxc.exe" compress "%1" --profile fast --policy normal'
+  WriteRegStr HKCU "Software\Classes\*\shell\NexaCompress\shell\01_fast\command" "" '"$INSTDIR\nxc-gui.exe" --bg-compress "%1" fast'
 
   WriteRegStr HKCU "Software\Classes\*\shell\NexaCompress\shell\02_balanced" "" "Compress (Balanced) -> .nxc"
-  WriteRegStr HKCU "Software\Classes\*\shell\NexaCompress\shell\02_balanced\command" "" '"$INSTDIR\nxc.exe" compress "%1" --profile balanced --policy normal'
+  WriteRegStr HKCU "Software\Classes\*\shell\NexaCompress\shell\02_balanced\command" "" '"$INSTDIR\nxc-gui.exe" --bg-compress "%1" balanced'
 
   WriteRegStr HKCU "Software\Classes\*\shell\NexaCompress\shell\03_max" "" "Compress (Max) -> .nxc"
-  WriteRegStr HKCU "Software\Classes\*\shell\NexaCompress\shell\03_max\command" "" '"$INSTDIR\nxc.exe" compress "%1" --profile max --policy normal'
+  WriteRegStr HKCU "Software\Classes\*\shell\NexaCompress\shell\03_max\command" "" '"$INSTDIR\nxc-gui.exe" --bg-compress "%1" max'
 
   WriteRegStr HKCU "Software\Classes\*\shell\NexaCompress\shell\04_gui" "" "Open in NexaCompress..."
   WriteRegStr HKCU "Software\Classes\*\shell\NexaCompress\shell\04_gui\command" "" '"$INSTDIR\nxc-gui.exe" "%1"'
@@ -79,13 +79,13 @@ Section "Explorer Right-Click Menu" SecContextMenu
   WriteRegStr HKCU "Software\Classes\Directory\shell\NexaCompress" "SubCommands" ""
 
   WriteRegStr HKCU "Software\Classes\Directory\shell\NexaCompress\shell\01_fast" "" "Compress (Fast) -> .nxc"
-  WriteRegStr HKCU "Software\Classes\Directory\shell\NexaCompress\shell\01_fast\command" "" '"$INSTDIR\nxc.exe" compress "%1" --profile fast --policy normal'
+  WriteRegStr HKCU "Software\Classes\Directory\shell\NexaCompress\shell\01_fast\command" "" '"$INSTDIR\nxc-gui.exe" --bg-compress "%1" fast'
 
   WriteRegStr HKCU "Software\Classes\Directory\shell\NexaCompress\shell\02_balanced" "" "Compress (Balanced) -> .nxc"
-  WriteRegStr HKCU "Software\Classes\Directory\shell\NexaCompress\shell\02_balanced\command" "" '"$INSTDIR\nxc.exe" compress "%1" --profile balanced --policy normal'
+  WriteRegStr HKCU "Software\Classes\Directory\shell\NexaCompress\shell\02_balanced\command" "" '"$INSTDIR\nxc-gui.exe" --bg-compress "%1" balanced'
 
   WriteRegStr HKCU "Software\Classes\Directory\shell\NexaCompress\shell\03_max" "" "Compress (Max) -> .nxc"
-  WriteRegStr HKCU "Software\Classes\Directory\shell\NexaCompress\shell\03_max\command" "" '"$INSTDIR\nxc.exe" compress "%1" --profile max --policy normal'
+  WriteRegStr HKCU "Software\Classes\Directory\shell\NexaCompress\shell\03_max\command" "" '"$INSTDIR\nxc-gui.exe" --bg-compress "%1" max'
 
   WriteRegStr HKCU "Software\Classes\Directory\shell\NexaCompress\shell\04_gui" "" "Open in NexaCompress..."
   WriteRegStr HKCU "Software\Classes\Directory\shell\NexaCompress\shell\04_gui\command" "" '"$INSTDIR\nxc-gui.exe" "%1"'
@@ -95,7 +95,7 @@ Section "Explorer Right-Click Menu" SecContextMenu
   WriteRegStr HKCU "Software\Classes\NexaCompress.Archive" "" "NexaCompress Archive"
   WriteRegStr HKCU "Software\Classes\NexaCompress.Archive\DefaultIcon" "" "$INSTDIR\nxc-gui.exe,0"
   WriteRegStr HKCU "Software\Classes\NexaCompress.Archive\shell\01_extract" "" "Extract here (NexaCompress)"
-  WriteRegStr HKCU "Software\Classes\NexaCompress.Archive\shell\01_extract\command" "" '"$INSTDIR\nxc.exe" decompress "%1" --auto'
+  WriteRegStr HKCU "Software\Classes\NexaCompress.Archive\shell\01_extract\command" "" '"$INSTDIR\nxc-gui.exe" --bg-extract "%1"'
   WriteRegStr HKCU "Software\Classes\NexaCompress.Archive\shell\02_gui" "" "Open in NexaCompress..."
   WriteRegStr HKCU "Software\Classes\NexaCompress.Archive\shell\02_gui\command" "" '"$INSTDIR\nxc-gui.exe" "%1"'
 SectionEnd

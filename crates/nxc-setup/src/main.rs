@@ -215,7 +215,6 @@ mod windows_app {
         }
 
         let gui = dir.join("nxc-gui.exe").display().to_string();
-        let cli = dir.join("nxc.exe").display().to_string();
         let setup = dir.join("nxc-setup.exe").display().to_string();
 
         if add_path {
@@ -250,7 +249,7 @@ mod windows_app {
                 reg_add(
                     &format!(r"{s1}\command"),
                     None,
-                    &format!("\"{cli}\" compress \"%1\" --profile fast --policy normal"),
+                    &format!("\"{gui}\" --bg-compress \"%1\" fast"),
                 )?;
 
                 let s2 = format!(r"{root}\shell\02_balanced");
@@ -258,7 +257,7 @@ mod windows_app {
                 reg_add(
                     &format!(r"{s2}\command"),
                     None,
-                    &format!("\"{cli}\" compress \"%1\" --profile balanced --policy normal"),
+                    &format!("\"{gui}\" --bg-compress \"%1\" balanced"),
                 )?;
 
                 let s3 = format!(r"{root}\shell\03_max");
@@ -266,7 +265,7 @@ mod windows_app {
                 reg_add(
                     &format!(r"{s3}\command"),
                     None,
-                    &format!("\"{cli}\" compress \"%1\" --profile max --policy normal"),
+                    &format!("\"{gui}\" --bg-compress \"%1\" max"),
                 )?;
 
                 let s4 = format!(r"{root}\shell\04_gui");
@@ -292,7 +291,7 @@ mod windows_app {
             reg_add(
                 r"HKCU\Software\Classes\NexaCompress.Archive\shell\01_extract\command",
                 None,
-                &format!("\"{cli}\" decompress \"%1\" --auto"),
+                &format!("\"{gui}\" --bg-extract \"%1\""),
             )?;
             reg_add(
                 r"HKCU\Software\Classes\NexaCompress.Archive\shell\02_gui",
