@@ -940,6 +940,17 @@ pub fn read_chunk_at<R: Read + Seek>(
     if sequence != expected_sequence || uncompressed_len != entry.uncompressed_len {
         return Err(Error::MalformedFormat("CHUNK does not match INDEX entry"));
     }
+    if codec_id == CodecId::Raw {
+        if payload_len != uncompressed_len {
+            return Err(Error::MalformedFormat(
+                "RAW payload_len must equal uncompressed_len",
+            ));
+        }
+    } else if payload_len == 0 || payload_len >= uncompressed_len {
+        return Err(Error::MalformedFormat(
+            "non-RAW payload_len must be strictly less than uncompressed_len",
+        ));
+    }
     if cp_len > MAX_PARAMS_CEILING || tp_len > MAX_PARAMS_CEILING {
         return Err(Error::LimitExceeded("chunk parameter length exceeds limit"));
     }

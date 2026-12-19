@@ -225,3 +225,20 @@ fn lz_handles_far_hash_collision_at_chunk_tail_without_panic() {
     NxcLzCodec.decode(&out, &[], data.len(), &mut dec).unwrap();
     assert_eq!(dec, data);
 }
+
+#[test]
+fn lz_hash_chain_beats_or_matches_single_slot_and_roundtrips() {
+    let mut data = Vec::new();
+    for i in 0..400u32 {
+        data.extend_from_slice(format!("row={i};status=ok;region=ap-southeast-1;\n").as_bytes());
+    }
+    let mut shallow = Vec::new();
+    let mut deep = Vec::new();
+    NxcLzCodec::encode_with_depth(&data, 1, false, &mut shallow).unwrap();
+    NxcLzCodec::encode_with_depth(&data, 16, true, &mut deep).unwrap();
+    assert!(deep.len() <= shallow.len());
+
+    let mut dec = Vec::new();
+    NxcLzCodec.decode(&deep, &[], data.len(), &mut dec).unwrap();
+    assert_eq!(dec, data);
+}

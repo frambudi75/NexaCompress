@@ -106,7 +106,9 @@ fn parse_compress_args(
     let mut input: Option<PathBuf> = None;
     let mut output: Option<PathBuf> = None;
     let mut profile = Profile::Balanced;
-    let mut limits = Limits::default();
+    let mut policy: Option<ResourcePolicy> = None;
+    let mut workers_override: Option<usize> = None;
+    let mut memory_override: Option<usize> = None;
     let mut chunk_size: Option<u32> = None;
     let mut write_index = false;
     let mut i = 0;
@@ -136,30 +138,32 @@ fn parse_compress_args(
                 let val = args
                     .get(i)
                     .ok_or(Error::MalformedFormat("missing value after --policy"))?;
-                limits = match val.as_str() {
-                    "low" => Limits::for_policy(ResourcePolicy::Low),
-                    "normal" => Limits::for_policy(ResourcePolicy::Normal),
-                    "high" => Limits::for_policy(ResourcePolicy::High),
+                policy = Some(match val.as_str() {
+                    "low" => ResourcePolicy::Low,
+                    "normal" => ResourcePolicy::Normal,
+                    "high" => ResourcePolicy::High,
                     _ => return Err(Error::MalformedFormat("policy must be low|normal|high")),
-                };
+                });
             }
             "--workers" => {
                 i += 1;
                 let val = args
                     .get(i)
                     .ok_or(Error::MalformedFormat("missing value after --workers"))?;
-                limits.max_workers = val
-                    .parse()
-                    .map_err(|_| Error::MalformedFormat("invalid --workers value"))?;
+                workers_override = Some(
+                    val.parse()
+                        .map_err(|_| Error::MalformedFormat("invalid --workers value"))?,
+                );
             }
             "--memory-limit" => {
                 i += 1;
                 let val = args
                     .get(i)
                     .ok_or(Error::MalformedFormat("missing value after --memory-limit"))?;
-                limits.memory_budget = val
-                    .parse()
-                    .map_err(|_| Error::MalformedFormat("invalid --memory-limit value"))?;
+                memory_override = Some(
+                    val.parse()
+                        .map_err(|_| Error::MalformedFormat("invalid --memory-limit value"))?,
+                );
             }
             "--chunk-size" => {
                 i += 1;
@@ -176,6 +180,13 @@ fn parse_compress_args(
             _ => return Err(Error::MalformedFormat("unexpected argument")),
         }
         i += 1;
+    }
+    let mut limits = policy.map(Limits::for_policy).unwrap_or_default();
+    if let Some(w) = workers_override {
+        limits.max_workers = w;
+    }
+    if let Some(m) = memory_override {
+        limits.memory_budget = m;
     }
     let src = input.ok_or(Error::MalformedFormat("expected: <input> -o <output>"))?;
     let dst = output.ok_or(Error::MalformedFormat("expected: <input> -o <output>"))?;

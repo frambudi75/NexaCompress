@@ -4,18 +4,31 @@ use nxc_core::{Codec, CodecId, Error, Result};
 
 const HASH_BITS: usize = 14;
 const HASH_SIZE: usize = 1 << HASH_BITS;
+const CHAIN_WINDOW: usize = 65_536;
+const CHAIN_MASK: usize = CHAIN_WINDOW - 1;
 const MIN_MATCH_NEAR: usize = 4;
 const MIN_MATCH_FAR: usize = 6;
 const MAX_MATCH: usize = 67 + 255;
 const MAX_LITERAL: usize = 128;
 
-/// Lossless LZ77 codec with bounded hash matching and strict decoder validation.
+/// Lossless LZ77 codec with bounded hash-chain matching and strict decoder validation.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct NxcLzCodec;
 
 impl NxcLzCodec {
-    /// Encodes `input` with optional lazy-1 lookahead matching.
+    /// Encodes `input` with optional lazy-1 lookahead matching (default chain depth).
     pub fn encode_with_options(input: &[u8], lazy: bool, out: &mut Vec<u8>) -> Result<Vec<u8>> {
+        let depth = if lazy { 16 } else { 1 };
+        Self::encode_with_depth(input, depth, lazy, out)
+    }
+
+    /// Encodes `input` with a bounded `chain_depth` and optional lazy-1 lookahead.
+    pub fn encode_with_depth(
+        input: &[u8],
+        chain_depth: usize,
+        lazy: bool,
+        out: &mut Vec<u8>,
+    ) -> Result<Vec<u8>> {
         out.clear();
         if input.len() < MIN_MATCH_NEAR {
             if !input.is_empty() {
@@ -24,16 +37,21 @@ impl NxcLzCodec {
             return Ok(Vec::new());
         }
 
-        let mut table = vec![u32::MAX; HASH_SIZE];
+        let depth = chain_depth.max(1);
+        let mut head = vec![u32::MAX; HASH_SIZE];
+        let mut prev = vec![u32::MAX; CHAIN_WINDOW];
         let mut i = 0usize;
         let mut lit_start = 0usize;
 
         while i + MIN_MATCH_NEAR <= input.len() {
-            let m = find_match(input, i, &mut table);
+            let m = find_best_match(input, i, &head, &prev, depth);
+            insert_pos(input, i, &mut head, &mut prev);
+
             if let Some((dist, len)) = m {
                 if lazy && i + 1 + MIN_MATCH_NEAR <= input.len() {
-                    let next_m = find_match(input, i + 1, &mut table);
-                    if let Some((_, next_len)) = next_m {
+                    // Read-only lookahead so losing probes never corrupt the hash chain.
+                    if let Some((_, next_len)) = find_best_match(input, i + 1, &head, &prev, depth)
+                    {
                         if next_len > len + 1 {
                             i += 1;
                             if i - lit_start == MAX_LITERAL {
@@ -50,7 +68,7 @@ impl NxcLzCodec {
 
                 let limit = (i + len).min(input.len() - MIN_MATCH_NEAR + 1);
                 for pos in (i + 1)..limit {
-                    table[hash4(&input[pos..])] = pos as u32;
+                    insert_pos(input, pos, &mut head, &mut prev);
                 }
 
                 i += len;
@@ -69,29 +87,59 @@ impl NxcLzCodec {
     }
 }
 
-fn find_match(input: &[u8], i: usize, table: &mut [u32]) -> Option<(usize, usize)> {
+fn insert_pos(input: &[u8], pos: usize, head: &mut [u32], prev: &mut [u32]) {
+    let h = hash4(&input[pos..]);
+    prev[pos & CHAIN_MASK] = head[h];
+    head[h] = pos as u32;
+}
+
+fn find_best_match(
+    input: &[u8],
+    i: usize,
+    head: &[u32],
+    prev: &[u32],
+    max_steps: usize,
+) -> Option<(usize, usize)> {
     let h = hash4(&input[i..]);
-    let prev = table[h];
-    table[h] = i as u32;
-    if prev == u32::MAX {
-        return None;
-    }
-    let p = prev as usize;
-    let dist = i - p;
-    let min_len = if dist <= 65_536 {
-        MIN_MATCH_NEAR
-    } else {
-        MIN_MATCH_FAR
-    };
-    if dist == 0 || input.len() - i < min_len || !input[p..].starts_with(&input[i..i + min_len]) {
-        return None;
-    }
+    let mut cur = head[h];
+    let mut best: Option<(usize, usize)> = None;
+    let mut best_len = 0usize;
     let max_len = (input.len() - i).min(MAX_MATCH);
-    let mut len = min_len;
-    while len < max_len && input[p + len] == input[i + len] {
-        len += 1;
+
+    for _ in 0..max_steps {
+        if cur == u32::MAX {
+            break;
+        }
+        let p = cur as usize;
+        if p >= i {
+            break;
+        }
+        let dist = i - p;
+        let min_len = if dist <= 65_536 {
+            MIN_MATCH_NEAR
+        } else {
+            MIN_MATCH_FAR
+        };
+        if dist > 0 && input.len() - i >= min_len && input[p..].starts_with(&input[i..i + min_len])
+        {
+            let mut len = min_len;
+            while len < max_len && input[p + len] == input[i + len] {
+                len += 1;
+            }
+            if len > best_len {
+                best_len = len;
+                best = Some((dist, len));
+                if len == max_len {
+                    break;
+                }
+            }
+        }
+        if dist >= CHAIN_WINDOW {
+            break;
+        }
+        cur = prev[p & CHAIN_MASK];
     }
-    Some((dist, len))
+    best
 }
 
 impl Codec for NxcLzCodec {
@@ -100,7 +148,7 @@ impl Codec for NxcLzCodec {
     }
 
     fn encode(&self, input: &[u8], out: &mut Vec<u8>) -> Result<Vec<u8>> {
-        Self::encode_with_options(input, false, out)
+        Self::encode_with_depth(input, 1, false, out)
     }
 
     fn decode(

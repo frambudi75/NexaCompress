@@ -224,5 +224,14 @@ fn malformed_decompress_returns_400_and_exhausted_jobs_return_429() {
     let (status, _) = http_request(&zaddr, "POST", "/api/v1/jobs", Some("t"), b"abc");
     assert_eq!(status, 429);
 
+    // Oversized request header line (> 8 KiB) must be rejected with 400.
+    let mut s = TcpStream::connect(&addr).unwrap();
+    let long_line = format!("GET /{} HTTP/1.1\r\n\r\n", "a".repeat(9000));
+    s.write_all(long_line.as_bytes()).unwrap();
+    s.flush().unwrap();
+    let mut resp = String::new();
+    s.read_to_string(&mut resp).unwrap();
+    assert!(resp.starts_with("HTTP/1.1 400"));
+
     let _ = std::fs::remove_dir_all(&work_dir);
 }

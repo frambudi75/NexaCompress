@@ -5,10 +5,10 @@ use std::fs::{self, File};
 use std::io::{BufRead, BufReader, Cursor, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use nexacompress::{CancelToken, Compressor, Error, Limits, Profile};
 
@@ -27,6 +27,10 @@ pub struct ServiceConfig {
     pub max_decompressed_bytes: u64,
     /// Maximum number of active + queued jobs before returning `429`.
     pub max_jobs: usize,
+    /// Maximum concurrent HTTP connections before returning `503`.
+    pub max_connections: usize,
+    /// Retention duration for completed/failed/cancelled job artifacts.
+    pub job_ttl: Duration,
     /// Worker limit per compression/decompression operation.
     pub limits: Limits,
 }
@@ -40,6 +44,8 @@ impl Default for ServiceConfig {
             max_async_bytes: 64 * 1024 * 1024,
             max_decompressed_bytes: 64 * 1024 * 1024,
             max_jobs: 16,
+            max_connections: 64,
+            job_ttl: Duration::from_secs(900),
             limits: Limits {
                 max_total_output: Some(64 * 1024 * 1024),
                 ..Limits::default()
@@ -75,6 +81,7 @@ struct JobRecord {
     dir: PathBuf,
     output_path: PathBuf,
     error: Option<String>,
+    finished_at: Option<Instant>,
 }
 
 #[derive(Default)]
@@ -89,6 +96,7 @@ struct Metrics {
 pub struct ServiceState {
     config: ServiceConfig,
     jobs: Mutex<HashMap<String, JobRecord>>,
+    active_connections: AtomicUsize,
     metrics: Metrics,
 }
 
@@ -100,6 +108,7 @@ impl ServiceState {
         Ok(Arc::new(Self {
             config,
             jobs: Mutex::new(HashMap::new()),
+            active_connections: AtomicUsize::new(0),
             metrics: Metrics::default(),
         }))
     }
@@ -114,9 +123,23 @@ pub fn serve(addr: &str, state: Arc<ServiceState>) -> std::io::Result<()> {
 /// Serves HTTP requests on an already-bound [`TcpListener`].
 pub fn serve_listener(listener: TcpListener, state: Arc<ServiceState>) -> std::io::Result<()> {
     for stream in listener.incoming() {
-        let Ok(stream) = stream else { continue };
+        let Ok(mut stream) = stream else { continue };
+        let prev = state.active_connections.fetch_add(1, Ordering::AcqRel);
+        if prev >= state.config.max_connections {
+            state.active_connections.fetch_sub(1, Ordering::AcqRel);
+            state.metrics.rejected_total.fetch_add(1, Ordering::Relaxed);
+            let _ = write_json(&mut stream, 503, r#"{"error":"server busy"}"#);
+            continue;
+        }
         let st = Arc::clone(&state);
         thread::spawn(move || {
+            struct ConnGuard(Arc<ServiceState>);
+            impl Drop for ConnGuard {
+                fn drop(&mut self) {
+                    self.0.active_connections.fetch_sub(1, Ordering::AcqRel);
+                }
+            }
+            let _guard = ConnGuard(Arc::clone(&st));
             let _ = handle_connection(stream, &st);
         });
     }
@@ -124,12 +147,17 @@ pub fn serve_listener(listener: TcpListener, state: Arc<ServiceState>) -> std::i
 }
 
 fn handle_connection(mut stream: TcpStream, state: &Arc<ServiceState>) -> std::io::Result<()> {
+    const MAX_HEADER_LINE: usize = 8192;
+    const MAX_HEADERS: usize = 64;
+
     let _ = stream.set_read_timeout(Some(Duration::from_secs(30)));
     state.metrics.requests_total.fetch_add(1, Ordering::Relaxed);
 
     let mut reader = BufReader::new(stream.try_clone()?);
-    let mut req_line = String::new();
-    if reader.read_line(&mut req_line)? == 0 {
+    let Some(req_line) = read_bounded_line(&mut reader, MAX_HEADER_LINE)? else {
+        return write_json(&mut stream, 400, r#"{"error":"header line too large"}"#);
+    };
+    if req_line.is_empty() {
         return Ok(());
     }
     let parts: Vec<&str> = req_line.split_whitespace().collect();
@@ -141,9 +169,10 @@ fn handle_connection(mut stream: TcpStream, state: &Arc<ServiceState>) -> std::i
     let (path, query) = target.split_once('?').unwrap_or((target, ""));
 
     let mut headers: HashMap<String, String> = HashMap::new();
-    loop {
-        let mut line = String::new();
-        reader.read_line(&mut line)?;
+    for _ in 0..MAX_HEADERS {
+        let Some(line) = read_bounded_line(&mut reader, MAX_HEADER_LINE)? else {
+            return write_json(&mut stream, 400, r#"{"error":"header line too large"}"#);
+        };
         let trimmed = line.trim_end();
         if trimmed.is_empty() {
             break;
@@ -163,6 +192,7 @@ fn handle_connection(mut stream: TcpStream, state: &Arc<ServiceState>) -> std::i
     }
 
     if method == "GET" && path == "/api/v1/metrics" {
+        prune_expired_jobs(state);
         let active = state
             .jobs
             .lock()
@@ -283,6 +313,8 @@ fn handle_submit_job<R: Read>(
         return write_json(&mut stream, 400, r#"{"error":"invalid profile"}"#);
     };
 
+    prune_expired_jobs(state);
+
     {
         let jobs = state.jobs.lock().unwrap();
         let active = jobs
@@ -327,6 +359,7 @@ fn handle_submit_job<R: Read>(
                 dir: job_dir,
                 output_path: output_path.clone(),
                 error: None,
+                finished_at: None,
             },
         );
     }
@@ -368,14 +401,17 @@ fn handle_submit_job<R: Read>(
                 Ok(out_bytes) => {
                     st.metrics.bytes_out.fetch_add(out_bytes, Ordering::Relaxed);
                     j.status = JobStatus::Completed;
+                    j.finished_at = Some(Instant::now());
                 }
                 Err(Error::Cancelled) => {
                     j.status = JobStatus::Cancelled;
+                    j.finished_at = Some(Instant::now());
                     let _ = fs::remove_dir_all(&j.dir);
                 }
                 Err(err) => {
                     j.status = JobStatus::Failed;
                     j.error = Some(err.to_string());
+                    j.finished_at = Some(Instant::now());
                     let _ = fs::remove_file(&j.output_path);
                 }
             }
@@ -439,6 +475,52 @@ fn handle_job_delete(
     job.status = JobStatus::Cancelled;
     let _ = fs::remove_dir_all(&job.dir);
     write_json(&mut stream, 200, r#"{"state":"cancelled"}"#)
+}
+
+fn read_bounded_line<R: BufRead>(
+    reader: &mut R,
+    max_len: usize,
+) -> std::io::Result<Option<String>> {
+    let mut buf = Vec::new();
+    loop {
+        let avail = reader.fill_buf()?;
+        if avail.is_empty() {
+            break;
+        }
+        if let Some(pos) = avail.iter().position(|&b| b == b'\n') {
+            if buf.len() + pos + 1 > max_len {
+                return Ok(None);
+            }
+            buf.extend_from_slice(&avail[..=pos]);
+            reader.consume(pos + 1);
+            break;
+        }
+        if buf.len() + avail.len() > max_len {
+            return Ok(None);
+        }
+        let n = avail.len();
+        buf.extend_from_slice(avail);
+        reader.consume(n);
+    }
+    Ok(Some(String::from_utf8_lossy(&buf).into_owned()))
+}
+
+fn prune_expired_jobs(state: &Arc<ServiceState>) {
+    let now = Instant::now();
+    let ttl = state.config.job_ttl;
+    let mut jobs = state.jobs.lock().unwrap();
+    jobs.retain(|_, job| {
+        let expired = job
+            .finished_at
+            .map(|t| now.duration_since(t) >= ttl)
+            .unwrap_or(false);
+        if expired {
+            let _ = fs::remove_dir_all(&job.dir);
+            false
+        } else {
+            true
+        }
+    });
 }
 
 fn authorized(expected_token: &str, header: Option<&String>) -> bool {

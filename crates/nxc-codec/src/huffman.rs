@@ -44,18 +44,30 @@ impl Codec for HuffmanCodec {
     }
 }
 
+impl NxcLzHuffmanCodec {
+    /// Encodes `input` with configurable LZ `chain_depth` and `lazy` lookahead.
+    pub fn encode_with_options(
+        input: &[u8],
+        chain_depth: usize,
+        lazy: bool,
+        out: &mut Vec<u8>,
+    ) -> Result<Vec<u8>> {
+        let mut lz_buf = Vec::new();
+        NxcLzCodec::encode_with_depth(input, chain_depth, lazy, &mut lz_buf)?;
+        let lz_len = u32::try_from(lz_buf.len())
+            .map_err(|_| Error::LimitExceeded("LZ intermediate stream exceeds u32"))?;
+        huffman_encode(&lz_buf, out)?;
+        Ok(lz_len.to_le_bytes().to_vec())
+    }
+}
+
 impl Codec for NxcLzHuffmanCodec {
     fn id(&self) -> CodecId {
         CodecId::NxcLzHuffman
     }
 
     fn encode(&self, input: &[u8], out: &mut Vec<u8>) -> Result<Vec<u8>> {
-        let mut lz_buf = Vec::new();
-        NxcLzCodec.encode(input, &mut lz_buf)?;
-        let lz_len = u32::try_from(lz_buf.len())
-            .map_err(|_| Error::LimitExceeded("LZ intermediate stream exceeds u32"))?;
-        huffman_encode(&lz_buf, out)?;
-        Ok(lz_len.to_le_bytes().to_vec())
+        Self::encode_with_options(input, 4, false, out)
     }
 
     fn decode(
@@ -340,10 +352,12 @@ fn build_code_lengths(active: &[(u8, u32)]) -> [u8; 256] {
         .sum();
     while kraft > KRAFT_TARGET {
         // Increment the longest code that is still < MAX_CODE_LEN.
-        let sym = (0..256)
+        let Some(sym) = (0..256)
             .filter(|&s| lengths[s] > 0 && lengths[s] < MAX_CODE_LEN)
             .max_by_key(|&s| lengths[s])
-            .unwrap();
+        else {
+            break;
+        };
         let old = lengths[sym];
         kraft -= 1u32 << (MAX_CODE_LEN - old);
         lengths[sym] = old + 1;
@@ -351,12 +365,14 @@ fn build_code_lengths(active: &[(u8, u32)]) -> [u8; 256] {
     }
     while kraft < KRAFT_TARGET {
         // Decrement the shortest code whose promotion keeps kraft <= KRAFT_TARGET.
-        let sym = (0..256)
+        let Some(sym) = (0..256)
             .filter(|&s| {
                 lengths[s] > 1 && kraft + (1u32 << (MAX_CODE_LEN - lengths[s])) <= KRAFT_TARGET
             })
             .min_by_key(|&s| lengths[s])
-            .unwrap();
+        else {
+            break;
+        };
         let old = lengths[sym];
         kraft += 1u32 << (MAX_CODE_LEN - old);
         lengths[sym] = old - 1;

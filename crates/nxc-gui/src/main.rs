@@ -290,7 +290,8 @@ fn run_decompress(src: &Path, dst: &Path, cancel: &CancelToken) -> String {
 }
 
 fn run_info(src: &Path) -> String {
-    let res = Compressor::new(Limits::default()).and_then(|e| e.inspect_file(src));
+    let res = Compressor::new(Limits::for_policy(ResourcePolicy::Normal))
+        .and_then(|e| e.inspect_file(src));
     match res {
         Ok(i) => format!(
             "Format        : {}.{}\nChunks        : {}\nUncompressed  : {} bytes\nPayload       : {} bytes\nMax chunk size: {} bytes\nBLAKE3 digest : {}\nSeekable index: {}",
@@ -308,7 +309,8 @@ fn run_info(src: &Path) -> String {
 }
 
 fn run_test(src: &Path) -> String {
-    let res = Compressor::new(Limits::default()).and_then(|e| e.test_file(src));
+    let res =
+        Compressor::new(Limits::for_policy(ResourcePolicy::Normal)).and_then(|e| e.test_file(src));
     match res {
         Ok(s) => format!(
             "Integritas OK!\nChunks      : {}\nUncompressed: {} bytes",

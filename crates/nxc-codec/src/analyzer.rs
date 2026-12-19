@@ -139,7 +139,8 @@ pub fn select_best_pipeline(
 
     for &(t, tparams) in transforms {
         t.forward(chunk, tparams, &mut transformed)?;
-        let cparams = NxcLzHuffmanCodec.encode(&transformed, &mut cand_payload)?;
+        let cparams =
+            NxcLzHuffmanCodec::encode_with_options(&transformed, 16, true, &mut cand_payload)?;
         let cand_total = cand_payload.len() + cparams.len() + tparams.len();
         let best_total = best_payload.len() + best_cparams.len() + best_tparams.len();
         if cand_payload.len() < chunk.len() && cand_total < best_total {
@@ -149,6 +150,18 @@ pub fn select_best_pipeline(
             best_cparams = cparams;
             std::mem::swap(best_payload, &mut cand_payload);
         }
+    }
+
+    // Also try deep LZ+Huffman without transform in Max profile.
+    let cparams = NxcLzHuffmanCodec::encode_with_options(chunk, 16, true, &mut cand_payload)?;
+    let cand_total = cand_payload.len() + cparams.len();
+    let best_total = best_payload.len() + best_cparams.len() + best_tparams.len();
+    if cand_payload.len() < chunk.len() && cand_total < best_total {
+        best_transform = TransformId::None;
+        best_tparams.clear();
+        best_codec = CodecId::NxcLzHuffman;
+        best_cparams = cparams;
+        std::mem::swap(best_payload, &mut cand_payload);
     }
 
     Ok((best_transform, best_tparams, best_codec, best_cparams))
