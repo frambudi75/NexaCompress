@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="id" class="scroll-smooth">
+<html lang="en" class="scroll-smooth">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NexaCompress — Engine Kompresi Lossless Native</title>
-<meta name="description" content="Engine kompresi lossless native berbahasa Rust dengan format .nxc, batas CPU/RAM terkendali, dan lapisan keamanan NexaGuard untuk Windows, Linux, dan Docker.">
-<meta property="og:title" content="NexaCompress — Engine Kompresi Lossless Native">
-<meta property="og:description" content="Kompresi lossless native dengan kontrol penuh atas CPU, RAM, dan keamanan data. Tersedia untuk Windows, Linux, dan Docker.">
+<title>NexaCompress — Compression Engine. Built for Data Integrity.</title>
+<meta name="description" content="A native lossless compression engine built with Rust, designed for efficient storage, controlled resource usage, and reliable data restoration.">
+<meta property="og:title" content="NexaCompress — Compression Engine. Built for Data Integrity.">
+<meta property="og:description" content="Native Rust lossless compression engine with NXC v1 container, NexaGuard security layer, CLI, HTTP Service, and Windows GUI.">
 <meta property="og:type" content="website">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='3' y='3' width='58' height='58' rx='14' fill='%2318181b' stroke='%233f3f46' stroke-width='2'/%3E%3Crect x='14' y='15' width='36' height='9' fill='%23f4f4f5'/%3E%3Crect x='18' y='27' width='28' height='11' fill='%230f6cbd'/%3E%3Crect x='14' y='41' width='36' height='9' fill='%23d4d4d8'/%3E%3Cpolygon points='8,26 15,32 8,38' fill='%23f4f4f5'/%3E%3Cpolygon points='56,26 49,32 56,38' fill='%23f4f4f5'/%3E%3C/svg%3E">
 <script src="https://cdn.tailwindcss.com"></script>
@@ -29,7 +29,7 @@
 
 <header class="sticky top-0 z-20 border-b border-zinc-900/10 dark:border-white/10 bg-canvas-light/85 dark:bg-canvas-dark/85 backdrop-blur-md">
   <div class="max-w-6xl mx-auto px-4 sm:px-6 min-h-16 py-2 flex flex-wrap items-center justify-between gap-3">
-    <a class="brand inline-flex items-center gap-2.5 font-bold text-[17px] tracking-tight text-zinc-900 dark:text-zinc-100" href="#">
+    <a class="brand inline-flex items-center gap-2.5 font-bold text-[17px] tracking-tight text-zinc-900 dark:text-zinc-100" href="#overview">
       <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true">
         <rect x="3" y="3" width="58" height="58" rx="14" fill="#18181b" stroke="#3f3f46" stroke-width="2"/>
         <rect x="14" y="15" width="36" height="9" fill="#f4f4f5" class="plate-t"/>
@@ -39,15 +39,17 @@
         <polygon points="56,26 49,32 56,38" fill="#f4f4f5" class="chev-r"/>
       </svg>
       <span>NexaCompress</span>
-      <span class="font-mono text-[11.5px] font-semibold text-brand dark:text-brand-light bg-brand/10 px-2 py-0.5 rounded-full">v0.9.0</span>
+      <span class="font-mono text-[11px] font-semibold text-brand dark:text-brand-light bg-brand/10 px-2 py-0.5 rounded-full">v0.9.0 RC</span>
     </a>
-    <nav class="flex flex-wrap items-center gap-4 sm:gap-5 text-sm font-medium">
-      <a href="#keunggulan" data-i18n="nav_features" class="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">Keunggulan</a>
-      <a href="#platform" data-i18n="nav_install" class="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">Instalasi</a>
+    <nav class="flex flex-wrap items-center gap-3.5 sm:gap-5 text-[13.5px] font-medium">
+      <a href="#overview" data-i18n="nav_overview" class="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">Overview</a>
+      <a href="#features" data-i18n="nav_features" class="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">Features</a>
       <a href="#nexaguard" class="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">NexaGuard</a>
-      <a href="https://github.com/frambudi75/NexaCompress/blob/main/docs/USER_GUIDE.md" target="_blank" rel="noopener" class="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">Docs</a>
+      <a href="#benchmarks" data-i18n="nav_bench" class="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">Benchmarks</a>
+      <a href="#downloads" data-i18n="nav_downloads" class="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">Downloads</a>
+      <a href="https://github.com/frambudi75/NexaCompress/blob/main/docs/USER_GUIDE.md" target="_blank" rel="noopener" data-i18n="nav_docs" class="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">Documentation</a>
       <a href="https://github.com/frambudi75/NexaCompress" target="_blank" rel="noopener" class="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">GitHub</a>
-      <button id="langBtn" type="button" class="px-2.5 py-1.5 rounded-lg border border-zinc-900/10 dark:border-white/10 bg-white dark:bg-zinc-900 text-xs font-mono font-semibold hover:border-brand transition-all active:translate-y-px">EN</button>
+      <button id="langBtn" type="button" class="px-2.5 py-1.5 rounded-lg border border-zinc-900/10 dark:border-white/10 bg-white dark:bg-zinc-900 text-xs font-mono font-semibold hover:border-brand transition-all active:translate-y-px">ID</button>
       <button id="themeBtn" type="button" class="px-3 py-1.5 rounded-lg border border-zinc-900/10 dark:border-white/10 bg-white dark:bg-zinc-900 text-xs font-semibold hover:border-brand transition-all active:translate-y-px">Dark</button>
     </nav>
   </div>
@@ -55,28 +57,32 @@
 
 <main class="max-w-6xl mx-auto px-4 sm:px-6">
   <!-- Hero -->
-  <section class="py-12 sm:py-16 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+  <section id="overview" class="py-12 sm:py-16 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
     <div class="hero-copy lg:col-span-6 min-w-0">
-      <div class="inline-flex items-center gap-2 text-xs font-semibold text-zinc-600 dark:text-zinc-400 bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 px-3 py-1 rounded-full mb-5">
-        <span class="w-2 h-2 rounded-full bg-green-600"></span>
-        Native Rust Engine &middot; Apache 2.0
+      <div class="flex flex-wrap items-center gap-2 mb-5">
+        <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-700 dark:text-zinc-300 bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 px-3 py-1 rounded-full">
+          <span class="w-2 h-2 rounded-full bg-green-600"></span>
+          v0.9.0 RC
+        </span>
+        <span class="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-amber-700 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 px-3 py-1 rounded-full">
+          NXC v1 &mdash; Provisional
+        </span>
       </div>
       <h1 data-i18n="hero_title" class="text-3xl sm:text-5xl font-bold tracking-tight leading-[1.08] mb-5">
-        Kompresi lossless yang hemat resource dan menjaga keutuhan data.
+        Compression Engine. Built for Data Integrity.
       </h1>
-      <p data-i18n-html="hero_lead" class="text-base sm:text-lg text-zinc-600 dark:text-zinc-400 mb-7 max-w-[50ch] leading-relaxed">
-        Format kontainer <code class="font-mono text-sm bg-zinc-200/70 dark:bg-zinc-800 px-1.5 py-0.5 rounded">.nxc</code>, codec native (NXC-LZ, Huffman, rANS), dan lapisan keamanan
-        <strong class="text-zinc-900 dark:text-zinc-100">NexaGuard</strong> dalam satu engine untuk Windows, Linux, dan Docker.
+      <p data-i18n="hero_lead" class="text-base sm:text-lg text-zinc-600 dark:text-zinc-400 mb-7 max-w-[52ch] leading-relaxed">
+        A native lossless compression engine built with Rust, designed for efficient storage, controlled resource usage, and reliable data restoration.
       </p>
       <div class="flex flex-wrap gap-3">
-        <a data-i18n="cta_download" href="https://github.com/frambudi75/NexaCompress/releases" target="_blank" rel="noopener" class="flex-1 sm:flex-none inline-flex justify-center items-center px-5 py-3 rounded-lg bg-brand hover:bg-brand-hover text-white font-semibold text-[15px] transition-all hover:-translate-y-0.5 active:translate-y-0">Download Release</a>
-        <a data-i18n="cta_pdf" href="https://github.com/frambudi75/NexaCompress/blob/main/docs/USER_GUIDE.pdf" target="_blank" rel="noopener" class="flex-1 sm:flex-none inline-flex justify-center items-center px-4 py-3 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 hover:border-brand font-semibold text-[15px] transition-all hover:-translate-y-0.5 active:translate-y-0">Panduan PDF</a>
-        <a href="https://github.com/frambudi75/NexaCompress" target="_blank" rel="noopener" class="flex-1 sm:flex-none inline-flex justify-center items-center px-4 py-3 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 hover:border-brand font-semibold text-[15px] transition-all hover:-translate-y-0.5 active:translate-y-0">GitHub</a>
+        <a data-i18n="cta_download" href="#downloads" class="flex-1 sm:flex-none inline-flex justify-center items-center px-5 py-3 rounded-lg bg-brand hover:bg-brand-hover text-white font-semibold text-[15px] transition-all hover:-translate-y-0.5 active:translate-y-0">Download NexaCompress</a>
+        <a data-i18n="cta_docs" href="https://github.com/frambudi75/NexaCompress/blob/main/docs/USER_GUIDE.md" target="_blank" rel="noopener" class="flex-1 sm:flex-none inline-flex justify-center items-center px-4 py-3 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 hover:border-brand font-semibold text-[15px] transition-all hover:-translate-y-0.5 active:translate-y-0">Explore Documentation</a>
+        <a data-i18n="cta_github" href="https://github.com/frambudi75/NexaCompress" target="_blank" rel="noopener" class="flex-1 sm:flex-none inline-flex justify-center items-center px-4 py-3 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 hover:border-brand font-semibold text-[15px] transition-all hover:-translate-y-0.5 active:translate-y-0">View GitHub</a>
       </div>
       <div class="mt-6 pt-5 border-t border-zinc-900/10 dark:border-white/10 flex flex-wrap gap-x-6 gap-y-2 text-[13px] text-zinc-600 dark:text-zinc-400">
-        <div data-i18n-html="fact_1"><strong class="text-zinc-900 dark:text-zinc-100">Byte-exact</strong> tanpa re-encoding media</div>
-        <div data-i18n-html="fact_2"><strong class="text-zinc-900 dark:text-zinc-100">Bounded RAM</strong> batas chunk &amp; worker</div>
-        <div data-i18n-html="fact_3"><strong class="text-zinc-900 dark:text-zinc-100">WinRAR-style</strong> preview di Windows</div>
+        <div data-i18n-html="fact_1"><strong class="text-zinc-900 dark:text-zinc-100">Byte-exact</strong> zero media re-encoding</div>
+        <div data-i18n-html="fact_2"><strong class="text-zinc-900 dark:text-zinc-100">12.16 MiB</strong> peak RAM (balanced)</div>
+        <div data-i18n-html="fact_3"><strong class="text-zinc-900 dark:text-zinc-100">35/35</strong> workspace tests passing</div>
       </div>
     </div>
 
@@ -87,214 +93,248 @@
           <i class="w-2.5 h-2.5 rounded-full bg-zinc-700 inline-block"></i>
           <i class="w-2.5 h-2.5 rounded-full bg-zinc-700 inline-block"></i>
         </span>
-        <div class="inline-flex gap-1 bg-[#09090b] p-1 rounded-lg" role="group" aria-label="Pilih profil CLI">
+        <div class="inline-flex gap-1 bg-[#09090b] p-1 rounded-lg" role="group" aria-label="Select CLI profile">
           <button class="prof-btn px-2.5 py-1 rounded text-xs font-semibold text-zinc-400 hover:text-zinc-100 transition-colors" type="button" data-prof="fast">Fast</button>
           <button class="prof-btn active px-2.5 py-1 rounded text-xs font-semibold bg-brand text-white transition-colors" type="button" data-prof="balanced">Balanced</button>
           <button class="prof-btn px-2.5 py-1 rounded text-xs font-semibold text-zinc-400 hover:text-zinc-100 transition-colors" type="button" data-prof="max">Max</button>
         </div>
       </div>
-      <pre id="termOut" class="p-4 sm:p-5 font-mono text-xs leading-relaxed whitespace-pre-wrap break-words"><span class="text-zinc-500"># Kompres folder dengan profil balanced</span>
-<span class="text-sky-300">$ nxc compress /srv/backup -o backup.nxc --profile balanced --policy normal</span>
-compressed 124518400 -&gt; 46210944 bytes (119 chunks)
+      <pre id="termOut" class="p-4 sm:p-5 font-mono text-xs leading-relaxed whitespace-pre-wrap break-words"><span class="text-zinc-500"># Balanced profile: LZ + Huffman, 1 MiB chunk</span>
+<span class="text-sky-300">$ nxc compress nxc.exe -o nxc.exe.nxc --profile balanced --policy normal</span>
+compressed 2238536 -&gt; 946482 bytes (3 chunks)
 
-<span class="text-zinc-500"># Verifikasi CRC32C &amp; BLAKE3 sebelum restore</span>
-<span class="text-sky-300">$ nxc test backup.nxc</span>
-<span class="text-green-400">ok: 119 chunks, 124518400 uncompressed bytes verified</span>
+<span class="text-zinc-500"># Verify CRC32C records + BLAKE3 digest</span>
+<span class="text-sky-300">$ nxc test nxc.exe.nxc</span>
+<span class="text-green-400">ok: 3 chunks, 2238536 uncompressed bytes verified</span>
 
-<span class="text-zinc-500"># Ekstrak aman (tolak overwrite tanpa --force)</span>
-<span class="text-sky-300">$ nxc decompress backup.nxc --auto --allow-dir /srv/restore</span></pre>
+<span class="text-zinc-500"># Safe restore with directory boundary</span>
+<span class="text-sky-300">$ nxc decompress nxc.exe.nxc --auto --allow-dir ./restore</span></pre>
     </div>
   </section>
 
-  <!-- Keunggulan -->
-  <section class="reveal py-14 sm:py-16 border-t border-zinc-900/10 dark:border-white/10" id="keunggulan">
+  <!-- Features & Product Architecture -->
+  <section id="features" class="reveal py-14 sm:py-16 border-t border-zinc-900/10 dark:border-white/10">
     <div class="mb-8">
-      <div data-i18n="feat_kicker" class="text-xs font-bold uppercase tracking-wider text-brand dark:text-brand-light mb-1.5">Keunggulan Utama</div>
-      <h2 data-i18n="feat_title" class="text-2xl sm:text-3xl font-bold tracking-tight">Dirancang untuk ukuran kecil, stabilitas server, dan data utuh</h2>
+      <div data-i18n="arch_kicker" class="text-xs font-bold uppercase tracking-wider text-brand dark:text-brand-light mb-1.5">Architecture &amp; Pipeline</div>
+      <h2 data-i18n="arch_title" class="text-2xl sm:text-3xl font-bold tracking-tight">One shared core across Library, CLI, Service, and Desktop</h2>
     </div>
+
+    <!-- Component Diagram -->
+    <div class="mb-8 p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-center font-mono text-xs font-bold mb-4">
+        <div class="p-3 rounded-lg bg-zinc-100 dark:bg-zinc-800 border border-zinc-900/10 dark:border-white/10">NexaCompress Engine<span class="block font-sans font-normal text-zinc-500 dark:text-zinc-400 mt-0.5">nexacompress · nxc-codec</span></div>
+        <div class="p-3 rounded-lg bg-brand/10 border border-brand/30 text-brand dark:text-brand-light">NexaGuard Layer<span class="block font-sans font-normal text-zinc-600 dark:text-zinc-400 mt-0.5">NG-01..NG-12 · Limits &amp; Audit</span></div>
+        <div class="p-3 rounded-lg bg-zinc-100 dark:bg-zinc-800 border border-zinc-900/10 dark:border-white/10">NXC Core &amp; Format<span class="block font-sans font-normal text-zinc-500 dark:text-zinc-400 mt-0.5">nxc-core · nxc-format (v1)</span></div>
+      </div>
+      <div class="border-t border-dashed border-zinc-900/15 dark:border-white/15 pt-4 grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center text-xs font-semibold">
+        <div class="p-2.5 rounded-lg bg-[#f6f6f4] dark:bg-zinc-800/60">Rust Library</div>
+        <div class="p-2.5 rounded-lg bg-[#f6f6f4] dark:bg-zinc-800/60">nxc CLI</div>
+        <div class="p-2.5 rounded-lg bg-[#f6f6f4] dark:bg-zinc-800/60">HTTP Service</div>
+        <div class="p-2.5 rounded-lg bg-[#f6f6f4] dark:bg-zinc-800/60">Docker Image</div>
+        <div class="col-span-2 sm:col-span-1 p-2.5 rounded-lg bg-[#f6f6f4] dark:bg-zinc-800/60">Windows GUI</div>
+      </div>
+    </div>
+
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-      <div class="lg:col-span-7 p-6 sm:p-7 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 hover:border-brand transition-colors">
-        <div class="font-mono text-xs font-bold text-brand dark:text-brand-light mb-2">ADAPTIVE PIPELINE &middot; LOSSLESS</div>
-        <h3 data-i18n="feat_main_title" class="text-xl font-bold mb-2.5">Kompresi Adaptif per Chunk + RAW Fallback</h3>
+      <div class="lg:col-span-7 p-6 sm:p-7 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10">
+        <div class="font-mono text-xs font-bold text-brand dark:text-brand-light mb-2">ADAPTIVE CODEC PIPELINE</div>
+        <h3 data-i18n="feat_main_title" class="text-xl font-bold mb-2.5">Per-Chunk Transforms, Native Codecs, and RAW Fallback</h3>
         <p data-i18n-html="feat_main_desc" class="text-sm sm:text-[15px] text-zinc-600 dark:text-zinc-400 mb-4 leading-relaxed">
-          Setiap chunk dianalisis otomatis melalui transformasi (<code class="font-mono text-xs">Delta</code>, <code class="font-mono text-xs">ByteShuffle</code>, <code class="font-mono text-xs">BitShuffle</code>) dan codec native (<code class="font-mono text-xs">RLE</code>, <code class="font-mono text-xs">NXC-LZ</code>, <code class="font-mono text-xs">Huffman</code>, <code class="font-mono text-xs">rANS</code>). Jika data tidak mengecil, chunk disimpan sebagai <code class="font-mono text-xs">RAW</code> tanpa membuang ukuran atau merusak kualitas media.
+          Each chunk is evaluated through reversible transforms (<code class="font-mono text-xs">Delta</code>, <code class="font-mono text-xs">ByteShuffle</code>, <code class="font-mono text-xs">BitShuffle</code>) and native codecs (<code class="font-mono text-xs">RLE</code>, <code class="font-mono text-xs">NXC-LZ</code>, <code class="font-mono text-xs">Huffman</code>, <code class="font-mono text-xs">rANS</code>). Already-compressed media (<code class="font-mono text-xs">JPEG</code>, <code class="font-mono text-xs">MP4</code>, <code class="font-mono text-xs">PDF</code>) falls back to <code class="font-mono text-xs">RAW</code> with zero quality loss.
         </p>
         <div class="flex flex-wrap gap-2 text-xs font-mono text-zinc-600 dark:text-zinc-400">
-          <span class="px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-zinc-800">fast</span>
-          <span class="px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-zinc-800">balanced</span>
-          <span class="px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-zinc-800">max</span>
+          <span class="px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-zinc-800">RAW</span>
+          <span class="px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-zinc-800">RLE</span>
+          <span class="px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-zinc-800">NXC-LZ</span>
+          <span class="px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-zinc-800">Huffman</span>
+          <span class="px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-zinc-800">rANS</span>
           <span class="px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-zinc-800">seekable --index</span>
         </div>
       </div>
 
       <div class="lg:col-span-5 flex flex-col gap-4">
-        <div class="p-5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 hover:border-brand transition-colors">
-          <h3 data-i18n="feat_1_title" class="text-base font-bold mb-1">Kontrol Resource Ketat</h3>
-          <p data-i18n-html="feat_1_desc" class="text-sm text-zinc-600 dark:text-zinc-400">Batas RAM (<code class="font-mono text-xs">--memory-limit</code>), worker (<code class="font-mono text-xs">--workers</code>), dan kebijakan <code class="font-mono text-xs">low/normal/high</code> mencegah server kehabisan memori saat backup besar.</p>
+        <div class="p-5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10">
+          <h3 data-i18n="feat_1_title" class="text-base font-bold mb-1">Bounded Streaming Pipeline</h3>
+          <p data-i18n-html="feat_1_desc" class="text-sm text-zinc-600 dark:text-zinc-400">Enforced <code class="font-mono text-xs">--memory-limit</code>, <code class="font-mono text-xs">--workers</code>, and <code class="font-mono text-xs">low/normal/high</code> policies prevent OOM on large backups.</p>
         </div>
-        <div class="p-5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 hover:border-brand transition-colors">
-          <h3 data-i18n="feat_2_title" class="text-base font-bold mb-1">Verifikasi Integritas Berlapis</h3>
-          <p data-i18n-html="feat_2_desc" class="text-sm text-zinc-600 dark:text-zinc-400">CRC32C di setiap header dan chunk, mandatory <code class="font-mono text-xs">END</code> record, serta digest <code class="font-mono text-xs">BLAKE3</code> yang bisa diuji cepat lewat <code class="font-mono text-xs">nxc test</code>.</p>
-        </div>
-        <div class="p-5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 hover:border-brand transition-colors">
-          <h3 data-i18n="feat_3_title" class="text-base font-bold mb-1">Archive Preview &amp; Klik Kanan Senyap</h3>
-          <p data-i18n-html="feat_3_desc" class="text-sm text-zinc-600 dark:text-zinc-400">Di Windows, klik 2x file <code class="font-mono text-xs">.nxc</code> langsung menampilkan isi arsip ala WinRAR, dan klik kanan Explorer berjalan langsung tanpa jendela CMD.</p>
+        <div class="p-5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10">
+          <h3 data-i18n="feat_2_title" class="text-base font-bold mb-1">Windows Archive Preview &amp; Context Menu</h3>
+          <p data-i18n-html="feat_2_desc" class="text-sm text-zinc-600 dark:text-zinc-400">Double-click <code class="font-mono text-xs">.nxc</code> to browse/open contents; right-click Explorer actions run silently without CMD windows.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Platform Switcher -->
-  <section class="reveal py-14 sm:py-16 border-t border-zinc-900/10 dark:border-white/10" id="platform">
+  <!-- NexaGuard 4 Pillars -->
+  <section id="nexaguard" class="reveal py-14 sm:py-16 border-t border-zinc-900/10 dark:border-white/10">
+    <div class="flex flex-wrap items-end justify-between gap-4 mb-8">
+      <div>
+        <div class="text-xs font-bold uppercase tracking-wider text-brand dark:text-brand-light mb-1.5">NexaGuard Security Layer</div>
+        <h2 data-i18n="guard_title" class="text-2xl sm:text-3xl font-bold tracking-tight">Four security pillars enforced in runtime code</h2>
+      </div>
+      <a href="https://github.com/frambudi75/NexaCompress/blob/main/docs/RESPONSIBLE_USE_POLICY.md" target="_blank" rel="noopener" class="text-sm font-semibold">Responsible Use Policy &rarr;</a>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div class="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h3 class="text-lg font-bold">1. Data Integrity</h3>
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-green-700 dark:text-green-400 bg-green-500/10 px-2.5 py-1 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-green-600"></span>Verified</span>
+        </div>
+        <p data-i18n-html="p1_desc" class="text-sm text-zinc-600 dark:text-zinc-400 mb-3">CRC32C on every header, metadata, and chunk record; mandatory <code class="font-mono text-xs">END</code> trailer; optional <code class="font-mono text-xs">BLAKE3</code> digest verified by <code class="font-mono text-xs">nxc test</code>.</p>
+        <div class="text-xs font-mono text-zinc-500">Rules: NG-06, NG-10 &middot; #![forbid(unsafe_code)]</div>
+      </div>
+
+      <div class="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h3 class="text-lg font-bold">2. Source Protection</h3>
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-green-700 dark:text-green-400 bg-green-500/10 px-2.5 py-1 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-green-600"></span>Verified</span>
+        </div>
+        <p data-i18n-html="p2_desc" class="text-sm text-zinc-600 dark:text-zinc-400 mb-3">Sources open read-only and are never deleted. Outputs use <code class="font-mono text-xs">write_atomic</code> (<code class="font-mono text-xs">.tmp</code> + flush + rename) and CLI blocks overwrites without <code class="font-mono text-xs">--force</code>.</p>
+        <div class="text-xs font-mono text-zinc-500">Rules: NG-01, NG-02, NG-03, NG-11</div>
+      </div>
+
+      <div class="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h3 class="text-lg font-bold">3. Resource Guardian</h3>
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-green-700 dark:text-green-400 bg-green-500/10 px-2.5 py-1 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-green-600"></span>Verified</span>
+        </div>
+        <p data-i18n-html="p3_desc" class="text-sm text-zinc-600 dark:text-zinc-400 mb-3">Bounds checked before memory allocation to reject decompression bombs. Hard limits on chunk size, total output, worker count, and service connections (<code class="font-mono text-xs">503</code>).</p>
+        <div class="text-xs font-mono text-zinc-500">Rules: NG-07 &middot; Limits::for_policy()</div>
+      </div>
+
+      <div class="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h3 class="text-lg font-bold">4. Abuse Prevention</h3>
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Fuzzing Pending</span>
+        </div>
+        <p data-i18n-html="p4_desc" class="text-sm text-zinc-600 dark:text-zinc-400 mb-3">Archive traversal/symlink blocking, CLI <code class="font-mono text-xs">--allow-dir</code> sandboxing, Bearer auth with per-IP <code class="font-mono text-xs">429</code> throttling, and <code class="font-mono text-xs">NXC_AUDIT_LOG</code> JSONL. Continuous <code class="font-mono text-xs">cargo-fuzz</code> campaign pending for 1.0.</p>
+        <div class="text-xs font-mono text-zinc-500">Rules: NG-04, NG-05, NG-08, NG-09, NG-12</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Benchmark Dashboard -->
+  <section id="benchmarks" class="reveal py-14 sm:py-16 border-t border-zinc-900/10 dark:border-white/10">
     <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
       <div>
-        <div class="text-xs font-bold uppercase tracking-wider text-brand dark:text-brand-light mb-1.5">Multi-Platform</div>
-        <h2 data-i18n="plat_title" class="text-2xl sm:text-3xl font-bold tracking-tight">Satu engine untuk desktop maupun server</h2>
+        <div class="text-xs font-bold uppercase tracking-wider text-brand dark:text-brand-light mb-1.5">Measured Benchmarks</div>
+        <h2 data-i18n="bench_title" class="text-2xl sm:text-3xl font-bold tracking-tight">Actual numbers from <code class="font-mono text-2xl">nxc benchmark</code> (3 repetitions)</h2>
       </div>
-      <div class="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-[#efefe9] dark:bg-zinc-800/80 border border-zinc-900/10 dark:border-white/10" role="tablist">
-        <button class="tab px-3.5 py-2 rounded-lg text-[13.5px] font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm transition-all" type="button" role="tab" aria-selected="true" data-tab="win">Windows</button>
-        <button class="tab px-3.5 py-2 rounded-lg text-[13.5px] font-semibold text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-all" type="button" role="tab" aria-selected="false" data-tab="linux">Linux Standalone</button>
-        <button class="tab px-3.5 py-2 rounded-lg text-[13.5px] font-semibold text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-all" type="button" role="tab" aria-selected="false" data-tab="docker">Docker</button>
-      </div>
-    </div>
-
-    <div class="panel panel-anim grid grid-cols-1 lg:grid-cols-2 gap-7 items-center bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 rounded-xl p-6 sm:p-7" id="panel-win" role="tabpanel">
-      <div class="min-w-0">
-        <h3 class="text-lg font-bold mb-2">Installer NSIS + Klik Kanan + Archive Preview</h3>
-        <p class="text-sm sm:text-[15px] text-zinc-600 dark:text-zinc-400 mb-3">Pasang lewat <code class="font-mono text-xs bg-zinc-200/70 dark:bg-zinc-800 px-1.5 py-0.5 rounded">NexaCompress-Setup.exe</code> tanpa hak admin. Terintegrasi langsung dengan Windows Explorer dan GUI.</p>
-        <ul class="list-disc pl-5 space-y-1.5 text-sm">
-          <li>Klik kanan file/folder &rarr; <strong>NexaCompress</strong> berjalan senyap tanpa jendela CMD.</li>
-          <li>Double-click file <code class="font-mono text-xs">.nxc</code> membuka <strong>Archive Preview</strong> untuk lihat isi, buka 1 file, atau ekstrak.</li>
-          <li>CLI <code class="font-mono text-xs">nxc</code> otomatis tersedia di PowerShell dan CMD.</li>
-        </ul>
-      </div>
-      <div class="relative min-w-0 bg-[#121215] text-zinc-100 rounded-xl p-4 sm:p-5 font-mono text-xs leading-relaxed">
-        <button class="copy-btn absolute top-2.5 right-2.5 px-2.5 py-1 rounded-md bg-zinc-800 border border-white/15 text-xs font-semibold text-zinc-100 hover:border-brand transition-colors" type="button" data-copy="nxc compress D:\data\project --profile balanced&#10;nxc decompress D:\data\project.nxc --auto">Salin</button>
-        <pre class="whitespace-pre-wrap break-words pr-12"># Kompres otomatis ke project.nxc
-nxc compress D:\data\project --profile balanced
-
-# Ekstrak ke folder asal
-nxc decompress D:\data\project.nxc --auto</pre>
+      <div class="inline-flex gap-1 p-1 rounded-xl bg-[#efefe9] dark:bg-zinc-800/80 border border-zinc-900/10 dark:border-white/10" role="tablist">
+        <button class="btab px-3.5 py-2 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm" type="button" data-ds="bin">nxc.exe (2.13 MiB)</button>
+        <button class="btab px-3.5 py-2 rounded-lg text-xs font-semibold text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100" type="button" data-ds="doc">FORMAT_SPEC.md (12.8 KiB)</button>
       </div>
     </div>
 
-    <div class="panel panel-anim hidden grid-cols-1 lg:grid-cols-2 gap-7 items-center bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 rounded-xl p-6 sm:p-7" id="panel-linux" role="tabpanel">
-      <div class="min-w-0">
-        <h3 class="text-lg font-bold mb-2">Binary Ringan untuk Server Linux</h3>
-        <p class="text-sm sm:text-[15px] text-zinc-600 dark:text-zinc-400 mb-3">Build dari source atau pakai rilis <code class="font-mono text-xs bg-zinc-200/70 dark:bg-zinc-800 px-1.5 py-0.5 rounded">nxc-linux-x86_64.tar.gz</code> (hanya <code class="font-mono text-xs">nxc</code> dan <code class="font-mono text-xs">nxc-service</code>, tanpa GUI).</p>
-        <ul class="list-disc pl-5 space-y-1.5 text-sm">
-          <li>Cocok untuk backup database, log, dan folder server dengan <code class="font-mono text-xs">--policy low</code>.</li>
-          <li>Dukung <code class="font-mono text-xs">--allow-dir</code> untuk membatasi direktori kerja skrip backup.</li>
-          <li>HTTP Service (<code class="font-mono text-xs">nxc-service</code>) siap jalan dengan Bearer auth &amp; audit log JSONL.</li>
-        </ul>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+      <div class="p-4 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10">
+        <div class="text-xs text-zinc-500 mb-1">Best Ratio (Max)</div>
+        <div id="mRatio" class="text-2xl font-bold font-mono">40.5%</div>
       </div>
-      <div class="relative min-w-0 bg-[#121215] text-zinc-100 rounded-xl p-4 sm:p-5 font-mono text-xs leading-relaxed">
-        <button class="copy-btn absolute top-2.5 right-2.5 px-2.5 py-1 rounded-md bg-zinc-800 border border-white/15 text-xs font-semibold text-zinc-100 hover:border-brand transition-colors" type="button" data-copy="cargo build --release --bin nxc --bin nxc-service&#10;sudo install -m 755 target/release/nxc /usr/local/bin/nxc">Salin</button>
-        <pre class="whitespace-pre-wrap break-words pr-12">git clone https://github.com/frambudi75/NexaCompress.git
-cd NexaCompress
-cargo build --release --bin nxc --bin nxc-service
-sudo install -m 755 target/release/nxc /usr/local/bin/nxc</pre>
+      <div class="p-4 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10">
+        <div class="text-xs text-zinc-500 mb-1">Peak Encode (Fast)</div>
+        <div id="mEnc" class="text-2xl font-bold font-mono">69.17 MiB/s</div>
+      </div>
+      <div class="p-4 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10">
+        <div class="text-xs text-zinc-500 mb-1">Peak Decode (Fast)</div>
+        <div id="mDec" class="text-2xl font-bold font-mono">222.31 MiB/s</div>
+      </div>
+      <div class="p-4 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10">
+        <div class="text-xs text-zinc-500 mb-1">Peak RAM / CPU</div>
+        <div class="text-2xl font-bold font-mono">12.16 MiB</div>
+        <div class="text-[11px] font-mono text-zinc-500 mt-0.5">0.109s CPU (Balanced)</div>
       </div>
     </div>
 
-    <div class="panel panel-anim hidden grid-cols-1 lg:grid-cols-2 gap-7 items-center bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 rounded-xl p-6 sm:p-7" id="panel-docker" role="tabpanel">
-      <div class="min-w-0">
-        <h3 class="text-lg font-bold mb-2">Kontainer Minimal Berbasis Debian Slim</h3>
-        <p class="text-sm sm:text-[15px] text-zinc-600 dark:text-zinc-400 mb-3">Multi-stage build di <code class="font-mono text-xs bg-zinc-200/70 dark:bg-zinc-800 px-1.5 py-0.5 rounded">docker/Dockerfile</code> menghasilkan image non-root dengan <code class="font-mono text-xs">nxc</code> dan <code class="font-mono text-xs">nxc-service</code>.</p>
-        <ul class="list-disc pl-5 space-y-1.5 text-sm">
-          <li>Autentikasi wajib via <code class="font-mono text-xs">NXC_SERVICE_TOKEN</code> dengan cooldown gagal login per IP.</li>
-          <li>Batas payload, kuota job (<code class="font-mono text-xs">429</code>), dan batas koneksi (<code class="font-mono text-xs">503</code>) aktif default.</li>
-          <li>Audit log keamanan JSONL lewat <code class="font-mono text-xs">NXC_AUDIT_LOG</code>.</li>
-        </ul>
-      </div>
-      <div class="relative min-w-0 bg-[#121215] text-zinc-100 rounded-xl p-4 sm:p-5 font-mono text-xs leading-relaxed">
-        <button class="copy-btn absolute top-2.5 right-2.5 px-2.5 py-1 rounded-md bg-zinc-800 border border-white/15 text-xs font-semibold text-zinc-100 hover:border-brand transition-colors" type="button" data-copy="docker build -f docker/Dockerfile -t nexacompress:latest .&#10;docker run -d -p 8080:8080 -e NXC_SERVICE_TOKEN=&quot;rahasia&quot; -v /srv/data:/data nexacompress:latest">Salin</button>
-        <pre class="whitespace-pre-wrap break-words pr-12">docker build -f docker/Dockerfile -t nexacompress:latest .
-docker run -d -p 8080:8080 \
-  -e NXC_SERVICE_TOKEN="ganti-token-rahasia" \
-  -v /srv/data:/data nexacompress:latest</pre>
-      </div>
+    <div class="overflow-x-auto rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10">
+      <table class="w-full text-left text-sm border-collapse">
+        <thead class="bg-zinc-50 dark:bg-zinc-800/60 text-xs uppercase text-zinc-500">
+          <tr>
+            <th class="px-4 py-3">Profile</th>
+            <th class="px-4 py-3">Output Size</th>
+            <th class="px-4 py-3">Ratio</th>
+            <th class="px-4 py-3">Compress Speed</th>
+            <th class="px-4 py-3">Decompress Speed</th>
+          </tr>
+        </thead>
+        <tbody id="benchRows" class="divide-y divide-zinc-900/10 dark:divide-white/10 font-mono text-xs sm:text-sm">
+          <tr><td class="px-4 py-3 font-sans font-semibold">Fast</td><td class="px-4 py-3">1,169,519 B</td><td class="px-4 py-3">52.2%</td><td class="px-4 py-3">69.17 MiB/s</td><td class="px-4 py-3">222.31 MiB/s</td></tr>
+          <tr><td class="px-4 py-3 font-sans font-semibold">Balanced</td><td class="px-4 py-3">946,482 B</td><td class="px-4 py-3">42.3%</td><td class="px-4 py-3">19.51 MiB/s</td><td class="px-4 py-3">23.27 MiB/s</td></tr>
+          <tr><td class="px-4 py-3 font-sans font-semibold">Max</td><td class="px-4 py-3">906,881 B</td><td class="px-4 py-3">40.5%</td><td class="px-4 py-3">3.09 MiB/s</td><td class="px-4 py-3">96.10 MiB/s</td></tr>
+        </tbody>
+      </table>
     </div>
+    <p class="mt-3 text-xs text-zinc-500">Measured with <code class="font-mono">nxc.exe benchmark</code> (Windows x86_64 release build, 1 MiB chunks, <code class="font-mono">--policy normal</code>). External comparisons against Zstd/LZ4/Brotli are scheduled before 1.0.0.</p>
   </section>
 
-  <!-- NexaGuard & Architecture -->
-  <section class="reveal py-14 sm:py-16 border-t border-zinc-900/10 dark:border-white/10" id="nexaguard">
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-      <div class="lg:col-span-5 min-w-0">
-        <div class="text-xs font-bold uppercase tracking-wider text-brand dark:text-brand-light mb-1.5">Security-by-Design</div>
-        <h2 data-i18n="guard_title" class="text-2xl sm:text-3xl font-bold tracking-tight mb-3">NexaGuard melindungi data dari kerusakan dan penyalahgunaan</h2>
-        <p data-i18n="guard_sub" class="text-[15px] text-zinc-600 dark:text-zinc-400 mb-5">Aturan keamanan diterapkan langsung di core, decoder, CLI, dan HTTP service.</p>
-        <div class="divide-y divide-zinc-900/10 dark:divide-white/10">
-          <div class="py-4">
-            <strong class="block text-[15px] mb-1">Media Preservation</strong>
-            <span data-i18n-html="pil_1" class="text-sm text-zinc-600 dark:text-zinc-400">JPEG, PNG, MP4, MKV, dan PDF tidak pernah di-re-encode. Chunk yang tidak mengecil disimpan sebagai <code class="font-mono text-xs">RAW</code>.</span>
-          </div>
-          <div class="py-4">
-            <strong class="block text-[15px] mb-1">Atomic Write &amp; Failure Recovery</strong>
-            <span data-i18n="pil_2" class="text-sm text-zinc-600 dark:text-zinc-400">Output ditulis ke file sementara unik, di-flush, lalu di-rename saat sukses. Sumber tidak pernah dihapus otomatis.</span>
-          </div>
-          <div class="py-4">
-            <strong class="block text-[15px] mb-1">Zero-Unsafe Decoder</strong>
-            <span data-i18n-html="pil_3" class="text-sm text-zinc-600 dark:text-zinc-400">Crate <code class="font-mono text-xs">nxc-core</code>, <code class="font-mono text-xs">nxc-format</code>, dan <code class="font-mono text-xs">nxc-codec</code> memakai <code class="font-mono text-xs">#![forbid(unsafe_code)]</code> dengan validasi ukuran sebelum alokasi.</span>
-          </div>
+  <!-- Downloads & Platform Install -->
+  <section id="downloads" class="reveal py-14 sm:py-16 border-t border-zinc-900/10 dark:border-white/10">
+    <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+      <div>
+        <div class="text-xs font-bold uppercase tracking-wider text-brand dark:text-brand-light mb-1.5">Downloads &amp; Verification</div>
+        <h2 data-i18n="dl_title" class="text-2xl sm:text-3xl font-bold tracking-tight">Release v0.9.0 RC artifacts &amp; SHA-256 checksums</h2>
+      </div>
+      <a href="https://github.com/frambudi75/NexaCompress/releases" target="_blank" rel="noopener" class="px-4 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm font-semibold transition-colors">GitHub Releases &rarr;</a>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+      <div class="p-5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 flex flex-col justify-between gap-4">
+        <div>
+          <div class="text-xs font-mono text-brand dark:text-brand-light font-semibold mb-1">Windows 10/11 (x64)</div>
+          <h3 class="font-bold text-base mb-1">NexaCompress-Setup.exe</h3>
+          <p class="text-xs text-zinc-500 mb-3">NSIS Installer &middot; 4,590,571 bytes &middot; Includes CLI, GUI, Service, &amp; Explorer Menu</p>
+        </div>
+        <div class="bg-[#121215] text-zinc-300 rounded-lg p-2.5 font-mono text-[11px] break-all">
+          <div class="flex items-center justify-between text-zinc-500 mb-1"><span>SHA-256</span><button class="copy-btn text-zinc-200 hover:text-brand" type="button" data-copy="8DE7F117C36B1365A549F1E802FC4527B140C773533EAA41230284E3A1E2919C">Copy</button></div>
+          8DE7F117C36B1365A549F1E802FC4527B140C773533EAA41230284E3A1E2919C
         </div>
       </div>
 
-      <div class="lg:col-span-7 min-w-0 space-y-2.5">
-        <div class="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-4 p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 hover:border-brand transition-all hover:translate-x-1">
-          <span class="self-start shrink-0 w-[72px] text-center font-mono text-xs font-bold text-brand dark:text-brand-light bg-brand/10 py-1 rounded-md">NG-01</span>
-          <div><strong class="block text-sm">Source Protection</strong><span class="text-[13.5px] text-zinc-600 dark:text-zinc-400">File sumber dibaca read-only dan tidak pernah dihapus otomatis.</span></div>
+      <div class="p-5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 flex flex-col justify-between gap-4">
+        <div>
+          <div class="text-xs font-mono text-brand dark:text-brand-light font-semibold mb-1">Linux (x86_64 glibc / Docker)</div>
+          <h3 class="font-bold text-base mb-1">nxc-linux-x86_64.tar.gz</h3>
+          <p class="text-xs text-zinc-500 mb-3">979,256 bytes &middot; Headless <code class="font-mono">nxc</code> CLI &amp; <code class="font-mono">nxc-service</code> binaries</p>
         </div>
-        <div class="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-4 p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 hover:border-brand transition-all hover:translate-x-1">
-          <span class="self-start shrink-0 w-[72px] text-center font-mono text-xs font-bold text-brand dark:text-brand-light bg-brand/10 py-1 rounded-md">NG-02</span>
-          <div><strong class="block text-sm">No Silent Encryption</strong><span class="text-[13.5px] text-zinc-600 dark:text-zinc-400">Tidak ada enkripsi atau penguncian file tersembunyi.</span></div>
+        <div class="bg-[#121215] text-zinc-300 rounded-lg p-2.5 font-mono text-[11px] break-all">
+          <div class="flex items-center justify-between text-zinc-500 mb-1"><span>SHA-256</span><button class="copy-btn text-zinc-200 hover:text-brand" type="button" data-copy="B107400D2580421D80BB595A0D70872856A6C03DE118B3426A5CBE05B539F9FF">Copy</button></div>
+          B107400D2580421D80BB595A0D70872856A6C03DE118B3426A5CBE05B539F9FF
         </div>
-        <div class="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-4 p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 hover:border-brand transition-all hover:translate-x-1">
-          <span class="self-start shrink-0 w-[72px] text-center font-mono text-xs font-bold text-brand dark:text-brand-light bg-brand/10 py-1 rounded-md">NG-03</span>
-          <div><strong class="block text-sm">Safe Output</strong><span class="text-[13.5px] text-zinc-600 dark:text-zinc-400"><code class="font-mono text-xs">write_atomic</code> + menolak menimpa output yang ada tanpa <code class="font-mono text-xs">--force</code>.</span></div>
+      </div>
+
+      <div class="p-5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 flex flex-col justify-between gap-4">
+        <div>
+          <div class="text-xs font-mono text-brand dark:text-brand-light font-semibold mb-1">Documentation (ID)</div>
+          <h3 class="font-bold text-base mb-1">USER_GUIDE.pdf</h3>
+          <p class="text-xs text-zinc-500 mb-3">153,486 bytes &middot; Complete Windows, Linux, Docker, &amp; HTTP Service manual</p>
         </div>
-        <div class="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-4 p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 hover:border-brand transition-all hover:translate-x-1">
-          <span class="self-start shrink-0 w-[72px] text-center font-mono text-xs font-bold text-brand dark:text-brand-light bg-brand/10 py-1 rounded-md">NG-04</span>
-          <div><strong class="block text-sm">Path Restriction</strong><span class="text-[13.5px] text-zinc-600 dark:text-zinc-400">Blokir traversal <code class="font-mono text-xs">../</code>, symlink, dan dukung batas <code class="font-mono text-xs">--allow-dir</code>.</span></div>
-        </div>
-        <div class="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-4 p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 hover:border-brand transition-all hover:translate-x-1">
-          <span class="self-start shrink-0 w-[72px] text-center font-mono text-xs font-bold text-brand dark:text-brand-light bg-brand/10 py-1 rounded-md">NG-06</span>
-          <div><strong class="block text-sm">Integrity Verification</strong><span class="text-[13.5px] text-zinc-600 dark:text-zinc-400">CRC32C per record, mandatory <code class="font-mono text-xs">END</code>, dan digest BLAKE3.</span></div>
-        </div>
-        <div class="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-4 p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 hover:border-brand transition-all hover:translate-x-1">
-          <span class="self-start shrink-0 w-[72px] text-center font-mono text-xs font-bold text-brand dark:text-brand-light bg-brand/10 py-1 rounded-md">NG-07</span>
-          <div><strong class="block text-sm">Resource Limits</strong><span class="text-[13.5px] text-zinc-600 dark:text-zinc-400">Batas keras chunk, total output, RAM, dan jumlah worker.</span></div>
-        </div>
-        <div class="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-4 p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 hover:border-brand transition-all hover:translate-x-1">
-          <span class="self-start shrink-0 w-[72px] text-center font-mono text-xs font-bold text-brand dark:text-brand-light bg-brand/10 py-1 rounded-md">NG-08/09</span>
-          <div><strong class="block text-sm">Abuse Detection &amp; Audit</strong><span class="text-[13.5px] text-zinc-600 dark:text-zinc-400">Throttling gagal auth per IP (<code class="font-mono text-xs">429</code>) + audit trail JSONL.</span></div>
+        <div class="bg-[#121215] text-zinc-300 rounded-lg p-2.5 font-mono text-[11px] break-all">
+          <div class="flex items-center justify-between text-zinc-500 mb-1"><span>SHA-256</span><button class="copy-btn text-zinc-200 hover:text-brand" type="button" data-copy="E9DCACD07EA77C2AADC99F3E5BD3BC6756E6857F118039797BBF9BBF72F46258">Copy</button></div>
+          E9DCACD07EA77C2AADC99F3E5BD3BC6756E6857F118039797BBF9BBF72F46258
         </div>
       </div>
     </div>
-  </section>
 
-  <!-- Release Band -->
-  <section class="reveal my-4 mb-14 p-7 sm:p-10 rounded-2xl bg-[#141418] text-zinc-100 border border-white/10 flex flex-wrap items-center justify-between gap-6">
-    <div>
-      <h2 data-i18n="band_title" class="text-2xl sm:text-3xl font-bold tracking-tight text-white mb-1.5">Siap dicoba di Windows atau server Linux</h2>
-      <p data-i18n="band_desc" class="text-sm sm:text-[15px] text-zinc-400 max-w-[52ch]">Unduh installer Windows, arsip binary Linux, atau panduan lengkap dalam format PDF.</p>
-    </div>
-    <div class="flex flex-wrap gap-3">
-      <a href="https://github.com/frambudi75/NexaCompress/releases" target="_blank" rel="noopener" class="px-5 py-3 rounded-lg bg-brand hover:bg-brand-hover text-white font-semibold text-[15px] transition-all hover:-translate-y-0.5">Download v0.9.0</a>
-      <a data-i18n="cta_pdf" href="https://github.com/frambudi75/NexaCompress/blob/main/docs/USER_GUIDE.pdf" target="_blank" rel="noopener" class="px-4 py-3 rounded-lg bg-zinc-800 border border-white/15 hover:border-brand text-zinc-100 font-semibold text-[15px] transition-all hover:-translate-y-0.5">Panduan PDF</a>
+    <!-- Quick Install Commands -->
+    <div class="p-5 rounded-xl bg-[#121215] text-zinc-100 border border-white/10 font-mono text-xs leading-relaxed">
+      <div class="text-zinc-500 mb-2"># Build from source (Rust 1.85+) or run Docker container</div>
+      <div class="whitespace-pre-wrap break-words">cargo build --release --bin nxc --bin nxc-service
+docker build -f docker/Dockerfile -t nexacompress:latest .
+docker run -d -p 8080:8080 -e NXC_SERVICE_TOKEN="secret" -e NXC_AUDIT_LOG="/data/audit.jsonl" -v /srv/data:/data nexacompress:latest</div>
     </div>
   </section>
 </main>
 
-<footer class="border-t border-zinc-900/10 dark:border-white/10 py-7 text-sm text-zinc-600 dark:text-zinc-400">
-  <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-wrap justify-between gap-3">
-    <div>NexaCompress &middot; Apache License 2.0</div>
-    <div class="flex flex-wrap gap-5">
-      <a href="https://github.com/frambudi75/NexaCompress/blob/main/docs/USER_GUIDE.md" target="_blank" rel="noopener" class="hover:text-zinc-900 dark:hover:text-zinc-100">User Guide</a>
+<footer class="border-t border-zinc-900/10 dark:border-white/10 py-8 text-xs sm:text-sm text-zinc-600 dark:text-zinc-400">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-wrap justify-between gap-4">
+    <div>&copy; 2026 NexaCompress Authors &middot; Apache License 2.0</div>
+    <div class="flex flex-wrap gap-4 sm:gap-5">
+      <a href="https://github.com/frambudi75/NexaCompress/blob/main/CHANGELOG.md" target="_blank" rel="noopener" class="hover:text-zinc-900 dark:hover:text-zinc-100">Release Notes</a>
+      <a href="https://github.com/frambudi75/NexaCompress/blob/main/SECURITY.md" target="_blank" rel="noopener" class="hover:text-zinc-900 dark:hover:text-zinc-100">Security Disclosure</a>
       <a href="https://github.com/frambudi75/NexaCompress/blob/main/docs/SECURITY_MODEL.md" target="_blank" rel="noopener" class="hover:text-zinc-900 dark:hover:text-zinc-100">Security Model</a>
-      <a href="https://github.com/frambudi75/NexaCompress/blob/main/docs/RESPONSIBLE_USE_POLICY.md" target="_blank" rel="noopener" class="hover:text-zinc-900 dark:hover:text-zinc-100">Responsible Use Policy</a>
       <a href="https://github.com/frambudi75/NexaCompress/blob/main/docs/FORMAT_SPEC.md" target="_blank" rel="noopener" class="hover:text-zinc-900 dark:hover:text-zinc-100">Format Spec</a>
-      <a href="https://github.com/frambudi75/NexaCompress" target="_blank" rel="noopener" class="hover:text-zinc-900 dark:hover:text-zinc-100">GitHub</a>
+      <a href="https://github.com/frambudi75/NexaCompress/blob/main/LICENSE" target="_blank" rel="noopener" class="hover:text-zinc-900 dark:hover:text-zinc-100">Apache-2.0</a>
     </div>
   </div>
 </footer>
@@ -306,116 +346,28 @@ docker run -d -p 8080:8080 \
     htmlEl.classList.toggle("dark", dark);
     themeBtn.textContent = dark ? "Light" : "Dark";
   };
-  try {
-    applyTheme(localStorage.getItem("nxc-theme") === "dark");
-  } catch (_) {}
+  try { applyTheme(localStorage.getItem("nxc-theme") === "dark"); } catch (_) {}
   themeBtn.addEventListener("click", () => {
     const isDark = !htmlEl.classList.contains("dark");
     applyTheme(isDark);
     try { localStorage.setItem("nxc-theme", isDark ? "dark" : "light"); } catch (_) {}
   });
 
-  const i18n = {
-    id: {
-      nav_features: "Keunggulan",
-      nav_install: "Instalasi",
-      hero_title: "Kompresi lossless yang hemat resource dan menjaga keutuhan data.",
-      hero_lead: 'Format kontainer <code class="font-mono text-sm bg-zinc-200/70 dark:bg-zinc-800 px-1.5 py-0.5 rounded">.nxc</code>, codec native (NXC-LZ, Huffman, rANS), dan lapisan keamanan <strong class="text-zinc-900 dark:text-zinc-100">NexaGuard</strong> dalam satu engine untuk Windows, Linux, dan Docker.',
-      cta_download: "Download Release",
-      cta_pdf: "Panduan PDF",
-      fact_1: '<strong class="text-zinc-900 dark:text-zinc-100">Byte-exact</strong> tanpa re-encoding media',
-      fact_2: '<strong class="text-zinc-900 dark:text-zinc-100">Bounded RAM</strong> batas chunk &amp; worker',
-      fact_3: '<strong class="text-zinc-900 dark:text-zinc-100">WinRAR-style</strong> preview di Windows',
-      feat_kicker: "Keunggulan Utama",
-      feat_title: "Dirancang untuk ukuran kecil, stabilitas server, dan data utuh",
-      feat_main_title: "Kompresi Adaptif per Chunk + RAW Fallback",
-      feat_main_desc: 'Setiap chunk dianalisis otomatis melalui transformasi (<code class="font-mono text-xs">Delta</code>, <code class="font-mono text-xs">ByteShuffle</code>, <code class="font-mono text-xs">BitShuffle</code>) dan codec native (<code class="font-mono text-xs">RLE</code>, <code class="font-mono text-xs">NXC-LZ</code>, <code class="font-mono text-xs">Huffman</code>, <code class="font-mono text-xs">rANS</code>). Jika data tidak mengecil, chunk disimpan sebagai <code class="font-mono text-xs">RAW</code> tanpa membuang ukuran atau merusak kualitas media.',
-      feat_1_title: "Kontrol Resource Ketat",
-      feat_1_desc: 'Batas RAM (<code class="font-mono text-xs">--memory-limit</code>), worker (<code class="font-mono text-xs">--workers</code>), dan kebijakan <code class="font-mono text-xs">low/normal/high</code> mencegah server kehabisan memori saat backup besar.',
-      feat_2_title: "Verifikasi Integritas Berlapis",
-      feat_2_desc: 'CRC32C di setiap header dan chunk, mandatory <code class="font-mono text-xs">END</code> record, serta digest <code class="font-mono text-xs">BLAKE3</code> yang bisa diuji cepat lewat <code class="font-mono text-xs">nxc test</code>.',
-      feat_3_title: "Archive Preview & Klik Kanan Senyap",
-      feat_3_desc: 'Di Windows, klik 2x file <code class="font-mono text-xs">.nxc</code> langsung menampilkan isi arsip ala WinRAR, dan klik kanan Explorer berjalan langsung tanpa jendela CMD.',
-      plat_title: "Satu engine untuk desktop maupun server",
-      guard_title: "NexaGuard melindungi data dari kerusakan dan penyalahgunaan",
-      guard_sub: "Aturan keamanan diterapkan langsung di core, decoder, CLI, dan HTTP service.",
-      pil_1: 'JPEG, PNG, MP4, MKV, dan PDF tidak pernah di-re-encode. Chunk yang tidak mengecil disimpan sebagai <code class="font-mono text-xs">RAW</code>.',
-      pil_2: "Output ditulis ke file sementara unik, di-flush, lalu di-rename saat sukses. Sumber tidak pernah dihapus otomatis.",
-      pil_3: 'Crate <code class="font-mono text-xs">nxc-core</code>, <code class="font-mono text-xs">nxc-format</code>, dan <code class="font-mono text-xs">nxc-codec</code> memakai <code class="font-mono text-xs">#![forbid(unsafe_code)]</code> dengan validasi ukuran sebelum alokasi.',
-      band_title: "Siap dicoba di Windows atau server Linux",
-      band_desc: "Unduh installer Windows, arsip binary Linux, atau panduan lengkap dalam format PDF."
-    },
-    en: {
-      nav_features: "Features",
-      nav_install: "Install",
-      hero_title: "Lossless compression built for low resource use and strict data safety.",
-      hero_lead: 'Custom <code class="font-mono text-sm bg-zinc-200/70 dark:bg-zinc-800 px-1.5 py-0.5 rounded">.nxc</code> container, native codecs (NXC-LZ, Huffman, rANS), and the <strong class="text-zinc-900 dark:text-zinc-100">NexaGuard</strong> security layer in one engine for Windows, Linux, and Docker.',
-      cta_download: "Download Release",
-      cta_pdf: "PDF Guide",
-      fact_1: '<strong class="text-zinc-900 dark:text-zinc-100">Byte-exact</strong> with zero media re-encoding',
-      fact_2: '<strong class="text-zinc-900 dark:text-zinc-100">Bounded RAM</strong> chunk &amp; worker ceilings',
-      fact_3: '<strong class="text-zinc-900 dark:text-zinc-100">WinRAR-style</strong> archive preview on Windows',
-      feat_kicker: "Key Advantages",
-      feat_title: "Engineered for compact output, host stability, and intact data",
-      feat_main_title: "Adaptive Per-Chunk Compression + RAW Fallback",
-      feat_main_desc: 'Each chunk is evaluated across transforms (<code class="font-mono text-xs">Delta</code>, <code class="font-mono text-xs">ByteShuffle</code>, <code class="font-mono text-xs">BitShuffle</code>) and native codecs (<code class="font-mono text-xs">RLE</code>, <code class="font-mono text-xs">NXC-LZ</code>, <code class="font-mono text-xs">Huffman</code>, <code class="font-mono text-xs">rANS</code>). Uncompressible chunks fall back to <code class="font-mono text-xs">RAW</code> without bloating output or altering media.',
-      feat_1_title: "Strict Resource Budgets",
-      feat_1_desc: 'Hard caps on RAM (<code class="font-mono text-xs">--memory-limit</code>), workers (<code class="font-mono text-xs">--workers</code>), and <code class="font-mono text-xs">low/normal/high</code> policies keep servers responsive during large backups.',
-      feat_2_title: "Layered Integrity Checks",
-      feat_2_desc: 'CRC32C on every header and chunk, mandatory <code class="font-mono text-xs">END</code> records, and optional <code class="font-mono text-xs">BLAKE3</code> digests verified with <code class="font-mono text-xs">nxc test</code>.',
-      feat_3_title: "Archive Preview & Silent Context Menu",
-      feat_3_desc: 'Double-clicking <code class="font-mono text-xs">.nxc</code> on Windows opens an archive browser, while Explorer right-click actions run silently without spawning CMD windows.',
-      plat_title: "One engine across desktop and servers",
-      guard_title: "NexaGuard protects data against corruption and abuse",
-      guard_sub: "Security controls are enforced directly in the core, decoder, CLI, and HTTP service.",
-      pil_1: 'JPEG, PNG, MP4, MKV, and PDF files are never re-encoded. Chunks that do not shrink are stored as <code class="font-mono text-xs">RAW</code>.',
-      pil_2: "Outputs are written to unique temporary files, flushed, and renamed only on success. Source files are never auto-deleted.",
-      pil_3: '<code class="font-mono text-xs">nxc-core</code>, <code class="font-mono text-xs">nxc-format</code>, and <code class="font-mono text-xs">nxc-codec</code> enforce <code class="font-mono text-xs">#![forbid(unsafe_code)]</code> and validate sizes before allocation.',
-      band_title: "Ready to run on Windows or Linux servers",
-      band_desc: "Download the Windows installer, Linux binary archive, or complete PDF guide."
-    }
-  };
-  const langBtn = document.getElementById("langBtn");
-  let currentLang = "id";
-  const applyLang = (lang) => {
-    currentLang = lang === "en" ? "en" : "id";
-    htmlEl.setAttribute("lang", currentLang);
-    langBtn.textContent = currentLang === "id" ? "EN" : "ID";
-    const dict = i18n[currentLang];
-    document.querySelectorAll("[data-i18n]").forEach((el) => {
-      const k = el.getAttribute("data-i18n");
-      if (dict[k]) el.textContent = dict[k];
-    });
-    document.querySelectorAll("[data-i18n-html]").forEach((el) => {
-      const k = el.getAttribute("data-i18n-html");
-      if (dict[k]) el.innerHTML = dict[k];
-    });
-  };
-  try {
-    const savedLang = localStorage.getItem("nxc-lang");
-    if (savedLang) applyLang(savedLang);
-  } catch (_) {}
-  langBtn.addEventListener("click", () => {
-    const next = currentLang === "id" ? "en" : "id";
-    applyLang(next);
-    try { localStorage.setItem("nxc-lang", next); } catch (_) {}
-  });
-
   const profiles = {
     fast: {
-      note: "# Mode cepat: RLE + NXC-LZ cepat, hemat CPU",
-      cmd: "$ nxc compress /srv/backup -o backup.nxc --profile fast --policy normal",
-      out: "compressed 124518400 -> 54120448 bytes (119 chunks)"
+      note: "# Fast profile: quick RLE + NXC-LZ, low CPU",
+      cmd: "$ nxc compress nxc.exe -o nxc.exe.nxc --profile fast --policy normal",
+      out: "compressed 2238536 -> 1169519 bytes (3 chunks)"
     },
     balanced: {
-      note: "# Kompres folder dengan profil balanced",
-      cmd: "$ nxc compress /srv/backup -o backup.nxc --profile balanced --policy normal",
-      out: "compressed 124518400 -> 46210944 bytes (119 chunks)"
+      note: "# Balanced profile: LZ + Huffman, 1 MiB chunk",
+      cmd: "$ nxc compress nxc.exe -o nxc.exe.nxc --profile balanced --policy normal",
+      out: "compressed 2238536 -> 946482 bytes (3 chunks)"
     },
     max: {
-      note: "# Mode maksimal: NXC-LZ + rANS + Delta/Shuffle, batas RAM rendah",
-      cmd: "$ nxc compress /srv/backup -o backup.nxc --profile max --policy low",
-      out: "compressed 124518400 -> 41892310 bytes (119 chunks)"
+      note: "# Max profile: NXC-LZ + rANS + Delta/Shuffle",
+      cmd: "$ nxc compress nxc.exe -o nxc.exe.nxc --profile max --policy low",
+      out: "compressed 2238536 -> 906881 bytes (3 chunks)"
     }
   };
   const termOut = document.getElementById("termOut");
@@ -430,22 +382,39 @@ docker run -d -p 8080:8080 \
       });
       termOut.innerHTML =
         `<span class="text-zinc-500">${p.note}</span>\n` +
-        `<span class="text-sky-300">${p.cmd}</span>\n` +
-        `${p.out}\n\n` +
-        `<span class="text-zinc-500"># Verifikasi CRC32C &amp; BLAKE3 sebelum restore</span>\n` +
-        `<span class="text-sky-300">$ nxc test backup.nxc</span>\n` +
-        `<span class="text-green-400">ok: 119 chunks, 124518400 uncompressed bytes verified</span>\n\n` +
-        `<span class="text-zinc-500"># Ekstrak aman (tolak overwrite tanpa --force)</span>\n` +
-        `<span class="text-sky-300">$ nxc decompress backup.nxc --auto --allow-dir /srv/restore</span>`;
+        `<span class="text-sky-300">${p.cmd}</span>\n${p.out}\n\n` +
+        `<span class="text-zinc-500"># Verify CRC32C records + BLAKE3 digest</span>\n` +
+        `<span class="text-sky-300">$ nxc test nxc.exe.nxc</span>\n` +
+        `<span class="text-green-400">ok: 3 chunks, 2238536 uncompressed bytes verified</span>\n\n` +
+        `<span class="text-zinc-500"># Safe restore with directory boundary</span>\n` +
+        `<span class="text-sky-300">$ nxc decompress nxc.exe.nxc --auto --allow-dir ./restore</span>`;
     });
   });
 
-  document.querySelectorAll("[data-tab]").forEach((btn) => {
+  const datasets = {
+    bin: {
+      ratio: "40.5%", enc: "69.17 MiB/s", dec: "222.31 MiB/s",
+      rows: [
+        ["Fast", "1,169,519 B", "52.2%", "69.17 MiB/s", "222.31 MiB/s"],
+        ["Balanced", "946,482 B", "42.3%", "19.51 MiB/s", "23.27 MiB/s"],
+        ["Max", "906,881 B", "40.5%", "3.09 MiB/s", "96.10 MiB/s"]
+      ]
+    },
+    doc: {
+      ratio: "51.5%", enc: "31.16 MiB/s", dec: "152.18 MiB/s",
+      rows: [
+        ["Fast", "8,322 B", "63.7%", "31.16 MiB/s", "152.18 MiB/s"],
+        ["Balanced", "6,951 B", "53.2%", "11.96 MiB/s", "22.90 MiB/s"],
+        ["Max", "6,730 B", "51.5%", "3.34 MiB/s", "23.76 MiB/s"]
+      ]
+    }
+  };
+  const benchRows = document.getElementById("benchRows");
+  document.querySelectorAll("[data-ds]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const id = btn.getAttribute("data-tab");
-      document.querySelectorAll("[data-tab]").forEach((b) => {
+      const d = datasets[btn.getAttribute("data-ds")];
+      document.querySelectorAll("[data-ds]").forEach((b) => {
         const active = b === btn;
-        b.setAttribute("aria-selected", String(active));
         b.classList.toggle("bg-white", active);
         b.classList.toggle("dark:bg-zinc-900", active);
         b.classList.toggle("text-zinc-900", active);
@@ -454,11 +423,12 @@ docker run -d -p 8080:8080 \
         b.classList.toggle("text-zinc-600", !active);
         b.classList.toggle("dark:text-zinc-400", !active);
       });
-      document.querySelectorAll(".panel").forEach((p) => {
-        const show = p.id === "panel-" + id;
-        p.classList.toggle("hidden", !show);
-        p.classList.toggle("grid", show);
-      });
+      document.getElementById("mRatio").textContent = d.ratio;
+      document.getElementById("mEnc").textContent = d.enc;
+      document.getElementById("mDec").textContent = d.dec;
+      benchRows.innerHTML = d.rows.map((r) =>
+        `<tr><td class="px-4 py-3 font-sans font-semibold">${r[0]}</td><td class="px-4 py-3">${r[1]}</td><td class="px-4 py-3">${r[2]}</td><td class="px-4 py-3">${r[3]}</td><td class="px-4 py-3">${r[4]}</td></tr>`
+      ).join("");
     });
   });
 
@@ -466,14 +436,87 @@ docker run -d -p 8080:8080 \
     btn.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(btn.getAttribute("data-copy"));
-        btn.textContent = "Tersalin";
-        btn.classList.add("border-green-400", "text-green-400");
-        setTimeout(() => {
-          btn.textContent = "Salin";
-          btn.classList.remove("border-green-400", "text-green-400");
-        }, 1400);
+        const prev = btn.textContent;
+        btn.textContent = "Copied";
+        setTimeout(() => { btn.textContent = prev; }, 1400);
       } catch (_) {}
     });
+  });
+
+  const i18n = {
+    en: {
+      nav_overview: "Overview", nav_features: "Features", nav_bench: "Benchmarks", nav_downloads: "Downloads", nav_docs: "Documentation",
+      hero_title: "Compression Engine. Built for Data Integrity.",
+      hero_lead: "A native lossless compression engine built with Rust, designed for efficient storage, controlled resource usage, and reliable data restoration.",
+      cta_download: "Download NexaCompress", cta_docs: "Explore Documentation", cta_github: "View GitHub",
+      fact_1: '<strong class="text-zinc-900 dark:text-zinc-100">Byte-exact</strong> zero media re-encoding',
+      fact_2: '<strong class="text-zinc-900 dark:text-zinc-100">12.16 MiB</strong> peak RAM (balanced)',
+      fact_3: '<strong class="text-zinc-900 dark:text-zinc-100">35/35</strong> workspace tests passing',
+      arch_kicker: "Architecture & Pipeline",
+      arch_title: "One shared core across Library, CLI, Service, and Desktop",
+      feat_main_title: "Per-Chunk Transforms, Native Codecs, and RAW Fallback",
+      feat_main_desc: 'Each chunk is evaluated through reversible transforms (<code class="font-mono text-xs">Delta</code>, <code class="font-mono text-xs">ByteShuffle</code>, <code class="font-mono text-xs">BitShuffle</code>) and native codecs (<code class="font-mono text-xs">RLE</code>, <code class="font-mono text-xs">NXC-LZ</code>, <code class="font-mono text-xs">Huffman</code>, <code class="font-mono text-xs">rANS</code>). Already-compressed media (<code class="font-mono text-xs">JPEG</code>, <code class="font-mono text-xs">MP4</code>, <code class="font-mono text-xs">PDF</code>) falls back to <code class="font-mono text-xs">RAW</code> with zero quality loss.',
+      feat_1_title: "Bounded Streaming Pipeline",
+      feat_1_desc: 'Enforced <code class="font-mono text-xs">--memory-limit</code>, <code class="font-mono text-xs">--workers</code>, and <code class="font-mono text-xs">low/normal/high</code> policies prevent OOM on large backups.',
+      feat_2_title: "Windows Archive Preview & Context Menu",
+      feat_2_desc: 'Double-click <code class="font-mono text-xs">.nxc</code> to browse/open contents; right-click Explorer actions run silently without CMD windows.',
+      guard_title: "Four security pillars enforced in runtime code",
+      p1_desc: 'CRC32C on every header, metadata, and chunk record; mandatory <code class="font-mono text-xs">END</code> trailer; optional <code class="font-mono text-xs">BLAKE3</code> digest verified by <code class="font-mono text-xs">nxc test</code>.',
+      p2_desc: 'Sources open read-only and are never deleted. Outputs use <code class="font-mono text-xs">write_atomic</code> (<code class="font-mono text-xs">.tmp</code> + flush + rename) and CLI blocks overwrites without <code class="font-mono text-xs">--force</code>.',
+      p3_desc: 'Bounds checked before memory allocation to reject decompression bombs. Hard limits on chunk size, total output, worker count, and service connections (<code class="font-mono text-xs">503</code>).',
+      p4_desc: 'Archive traversal/symlink blocking, CLI <code class="font-mono text-xs">--allow-dir</code> sandboxing, Bearer auth with per-IP <code class="font-mono text-xs">429</code> throttling, and <code class="font-mono text-xs">NXC_AUDIT_LOG</code> JSONL. Continuous <code class="font-mono text-xs">cargo-fuzz</code> campaign pending for 1.0.',
+      bench_title: 'Actual numbers from <code class="font-mono text-2xl">nxc benchmark</code> (3 repetitions)',
+      dl_title: "Release v0.9.0 RC artifacts & SHA-256 checksums"
+    },
+    id: {
+      nav_overview: "Ringkasan", nav_features: "Fitur", nav_bench: "Benchmark", nav_downloads: "Unduhan", nav_docs: "Dokumentasi",
+      hero_title: "Engine Kompresi. Dibangun untuk Integritas Data.",
+      hero_lead: "Engine kompresi lossless native berbahasa Rust, dirancang untuk efisiensi storage, penggunaan resource terkendali, dan pemulihan data yang andal.",
+      cta_download: "Download NexaCompress", cta_docs: "Baca Dokumentasi", cta_github: "Lihat GitHub",
+      fact_1: '<strong class="text-zinc-900 dark:text-zinc-100">Byte-exact</strong> tanpa re-encoding media',
+      fact_2: '<strong class="text-zinc-900 dark:text-zinc-100">12.16 MiB</strong> peak RAM (balanced)',
+      fact_3: '<strong class="text-zinc-900 dark:text-zinc-100">35/35</strong> test workspace lulus',
+      arch_kicker: "Arsitektur & Pipeline",
+      arch_title: "Satu core bersama untuk Library, CLI, Service, dan Desktop",
+      feat_main_title: "Transformasi per Chunk, Codec Native, dan RAW Fallback",
+      feat_main_desc: 'Setiap chunk dievaluasi lewat transformasi reversibel (<code class="font-mono text-xs">Delta</code>, <code class="font-mono text-xs">ByteShuffle</code>, <code class="font-mono text-xs">BitShuffle</code>) dan codec native (<code class="font-mono text-xs">RLE</code>, <code class="font-mono text-xs">NXC-LZ</code>, <code class="font-mono text-xs">Huffman</code>, <code class="font-mono text-xs">rANS</code>). Media terkompresi (<code class="font-mono text-xs">JPEG</code>, <code class="font-mono text-xs">MP4</code>, <code class="font-mono text-xs">PDF</code>) otomatis fallback ke <code class="font-mono text-xs">RAW</code>.',
+      feat_1_title: "Pipeline Streaming Terbatas",
+      feat_1_desc: 'Batas keras <code class="font-mono text-xs">--memory-limit</code>, <code class="font-mono text-xs">--workers</code>, dan kebijakan <code class="font-mono text-xs">low/normal/high</code> mencegah OOM saat backup besar.',
+      feat_2_title: "Archive Preview & Klik Kanan Windows",
+      feat_2_desc: 'Klik 2x <code class="font-mono text-xs">.nxc</code> untuk lihat/buka isi arsip; aksi klik kanan Explorer berjalan senyap tanpa jendela CMD.',
+      guard_title: "Empat pilar keamanan yang ditegakkan di kode runtime",
+      p1_desc: 'CRC32C di setiap header, metadata, dan chunk; mandatory <code class="font-mono text-xs">END</code> trailer; digest <code class="font-mono text-xs">BLAKE3</code> terverifikasi lewat <code class="font-mono text-xs">nxc test</code>.',
+      p2_desc: 'Sumber dibuka read-only dan tidak pernah dihapus. Output memakai <code class="font-mono text-xs">write_atomic</code> dan CLI menolak overwrite tanpa <code class="font-mono text-xs">--force</code>.',
+      p3_desc: 'Batas dicek sebelum alokasi memori untuk menolak decompression bomb. Batas keras ukuran chunk, total output, worker, dan koneksi (<code class="font-mono text-xs">503</code>).',
+      p4_desc: 'Blokir traversal/symlink, sandbox <code class="font-mono text-xs">--allow-dir</code> CLI, Bearer auth dengan throttling IP (<code class="font-mono text-xs">429</code>), dan <code class="font-mono text-xs">NXC_AUDIT_LOG</code> JSONL. Kampanye <code class="font-mono text-xs">cargo-fuzz</code> menyusul untuk 1.0.',
+      bench_title: 'Angka aktual dari <code class="font-mono text-2xl">nxc benchmark</code> (3 repetisi)',
+      dl_title: "Artefak rilis v0.9.0 RC & checksum SHA-256"
+    }
+  };
+  const langBtn = document.getElementById("langBtn");
+  let currentLang = "en";
+  const applyLang = (lang) => {
+    currentLang = lang === "id" ? "id" : "en";
+    htmlEl.setAttribute("lang", currentLang);
+    langBtn.textContent = currentLang === "en" ? "ID" : "EN";
+    const dict = i18n[currentLang];
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const k = el.getAttribute("data-i18n");
+      if (dict[k]) el.textContent = dict[k];
+    });
+    document.querySelectorAll("[data-i18n-html]").forEach((el) => {
+      const k = el.getAttribute("data-i18n-html");
+      if (dict[k]) el.innerHTML = dict[k];
+    });
+  };
+  try {
+    const saved = localStorage.getItem("nxc-lang");
+    if (saved) applyLang(saved);
+  } catch (_) {}
+  langBtn.addEventListener("click", () => {
+    const next = currentLang === "en" ? "id" : "en";
+    applyLang(next);
+    try { localStorage.setItem("nxc-lang", next); } catch (_) {}
   });
 
   const observer = new IntersectionObserver((entries) => {
