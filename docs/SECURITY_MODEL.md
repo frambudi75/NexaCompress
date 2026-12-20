@@ -112,9 +112,9 @@ NexaGuard is the cross-component security baseline spanning `nxc-core`, `nxc-for
 |---|---|---|
 | `NG-01` | Source Protection | Implemented: source files are opened read-only and never deleted |
 | `NG-02` | No Silent Encryption | Implemented: no encryption exists; sealed mode is deferred after `1.0.0` |
-| `NG-03` | Safe Output | Implemented (`write_atomic` via `.tmp` + rename); explicit overwrite guard (`--force`) pending in P1 |
-| `NG-04` | Path Restriction | Implemented for archive extraction (`sanitize_rel_path` blocks `..`, `:`, `/`, symlinks); CLI `--allow-dir` boundary pending in P1 |
-| `NG-05` | Explicit Authorization | Partial: `nxc-service` requires Bearer token (`NXC_SERVICE_TOKEN`); CLI overwrite/destructive confirmation pending in P1 |
+| `NG-03` | Safe Output | Implemented: `write_atomic` (`.tmp` + rename); CLI blocks overwriting existing outputs unless `--force` is passed |
+| `NG-04` | Path Restriction | Implemented: archive extraction blocks `..`, `:`, `/`, symlinks (`sanitize_rel_path`); CLI enforces `--allow-dir <DIR>` boundaries |
+| `NG-05` | Explicit Authorization | Partial: `nxc-service` requires Bearer token (`NXC_SERVICE_TOKEN`); CLI requires `--force` to overwrite existing outputs |
 | `NG-06` | Integrity Verification | Implemented: CRC32C per record, mandatory `END` record, optional BLAKE3 digest, `nxc test` |
 | `NG-07` | Resource Limits | Implemented: `Limits` (`max_chunk_size`, `max_total_output`, `memory_budget`, `max_workers`), checked arithmetic |
 | `NG-08` | Abuse Detection | Partial: `nxc-service` enforces `429` job quota and `503` connection cap; auth-failure throttling pending in P2 |

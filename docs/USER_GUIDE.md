@@ -108,6 +108,8 @@ nxc compress /srv/data/nvr -o /srv/backup/nvr.nxc --profile balanced
 | `--memory-limit` | Byte (mis. `134217728` = 128 MiB) | Batas anggaran memori |
 | `--chunk-size` | Byte (default `1048576` = 1 MiB) | Ukuran tiap chunk |
 | `--index` | *(tanpa nilai)* | Menyertakan tabel indeks chunk (seekable) |
+| `--force` | *(tanpa nilai)* | Izinkan menimpa output yang sudah ada (default: ditolak demi keamanan) |
+| `--allow-dir` | Path direktori (bisa diulang) | Batasi akses input/output hanya di dalam direktori yang diizinkan |
 
 ### C. Dekompresi / Ekstrak (`decompress`)
 
