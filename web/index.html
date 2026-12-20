@@ -6,28 +6,34 @@
 <title>NexaCompress — Engine Kompresi Lossless Native</title>
 <style>
   :root {
-    --bg: #f4f4f5;
+    --bg: #f6f6f4;
     --surface: #ffffff;
-    --surface-2: #fafafa;
-    --border: #d4d4d8;
-    --text: #18181b;
-    --muted: #52525b;
+    --surface-soft: #efefe9;
+    --border: rgba(24, 24, 27, 0.1);
+    --text: #141416;
+    --muted: #57575f;
     --accent: #0f6cbd;
-    --accent-hover: #0c5aa0;
-    --code-bg: #18181b;
+    --accent-soft: rgba(15, 108, 189, 0.1);
+    --accent-hover: #0b579a;
+    --code-bg: #121215;
+    --code-surface: #1b1b20;
     --code-text: #f4f4f5;
+    --shadow-lg: 0 24px 48px -14px rgba(18, 18, 21, 0.14), 0 4px 12px -2px rgba(18, 18, 21, 0.06);
   }
   [data-theme="dark"] {
-    --bg: #18181b;
-    --surface: #27272a;
-    --surface-2: #1f1f23;
-    --border: #3f3f46;
+    --bg: #101012;
+    --surface: #18181c;
+    --surface-soft: #222228;
+    --border: rgba(255, 255, 255, 0.1);
     --text: #f4f4f5;
     --muted: #a1a1aa;
-    --accent: #2b88d8;
-    --accent-hover: #0f6cbd;
+    --accent: #3b96e8;
+    --accent-soft: rgba(59, 150, 232, 0.14);
+    --accent-hover: #217cd0;
     --code-bg: #09090b;
+    --code-surface: #141418;
     --code-text: #f4f4f5;
+    --shadow-lg: 0 24px 48px -14px rgba(0, 0, 0, 0.55);
   }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
@@ -39,25 +45,31 @@
     font-size: 16px;
     line-height: 1.6;
     overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
   }
   a { color: var(--accent); text-decoration: none; transition: color 160ms ease; }
   a:hover { text-decoration: underline; }
-  .wrap { width: 100%; max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  .wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 24px; }
 
-  /* Micro-interactions & motion */
   @keyframes fadeUp {
-    from { opacity: 0; transform: translateY(10px); }
+    from { opacity: 0; transform: translateY(14px); }
     to { opacity: 1; transform: translateY(0); }
   }
-  .reveal { opacity: 0; transform: translateY(10px); transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1), transform 280ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .reveal {
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1), transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
   .reveal.in { opacity: 1; transform: translateY(0); }
-  .hero > div:first-child { animation: fadeUp 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-  .hero .terminal { animation: fadeUp 380ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both; }
 
-  /* Header */
+  /* Sticky glass nav (single glass surface) */
   header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
     border-bottom: 1px solid var(--border);
-    background: var(--surface);
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    backdrop-filter: blur(12px);
   }
   .nav {
     display: flex;
@@ -65,268 +77,351 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px 16px;
-    padding: 10px 0;
     min-height: 64px;
+    padding: 8px 0;
   }
   .brand {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 10px;
     color: var(--text);
     font-weight: 700;
     font-size: 17px;
+    letter-spacing: -0.02em;
   }
   .brand:hover { text-decoration: none; }
-  .brand svg * { transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .brand svg * { transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1); }
   .brand:hover .chev-l { transform: translateX(2px); }
   .brand:hover .chev-r { transform: translateX(-2px); }
   .brand:hover .plate-t { transform: translateY(1px); }
   .brand:hover .plate-b { transform: translateY(-1px); }
   .ver {
-    font-size: 12px;
+    font-family: Consolas, monospace;
+    font-size: 11.5px;
     font-weight: 600;
-    color: var(--muted);
-    border: 1px solid var(--border);
-    padding: 2px 7px;
-    border-radius: 4px;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 2px 8px;
+    border-radius: 999px;
   }
-  .nav-actions { display: flex; align-items: center; gap: 14px; font-size: 14px; }
-  .nav-actions a { padding: 4px 2px; border-bottom: 2px solid transparent; transition: border-color 160ms ease, color 160ms ease; }
-  .nav-actions a:hover { text-decoration: none; border-bottom-color: var(--accent); }
+  .nav-actions { display: flex; align-items: center; gap: 18px; font-size: 14px; font-weight: 500; }
+  .nav-actions a { color: var(--muted); transition: color 150ms ease; }
+  .nav-actions a:hover { color: var(--text); text-decoration: none; }
   .btn-ghost {
-    background: transparent;
+    background: var(--surface);
     color: var(--text);
     border: 1px solid var(--border);
-    padding: 7px 12px;
-    border-radius: 4px;
+    padding: 7px 13px;
+    border-radius: 8px;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
-    transition: border-color 160ms ease, background-color 160ms ease, transform 120ms ease;
+    transition: border-color 160ms ease, transform 140ms ease;
   }
-  .btn-ghost:hover { border-color: var(--accent); background: var(--surface-2); transform: translateY(-1px); }
+  .btn-ghost:hover { border-color: var(--accent); transform: translateY(-1px); }
   .btn-ghost:active { transform: translateY(0); }
 
   /* Hero */
   .hero {
-    padding: 64px 0 52px;
+    padding: 72px 0 64px;
     display: grid;
     grid-template-columns: 1.05fr 0.95fr;
-    gap: 36px;
+    gap: 48px;
     align-items: center;
   }
   .hero > *, .panel > *, .split > * { min-width: 0; }
-  .eyebrow {
-    font-size: 13px;
+  .hero > div:first-child { animation: fadeUp 380ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .hero .terminal { animation: fadeUp 440ms cubic-bezier(0.22, 1, 0.36, 1) 70ms both; }
+
+  .status-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
     font-weight: 600;
-    color: var(--accent);
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
-    margin-bottom: 10px;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 5px 12px;
+    border-radius: 999px;
+    margin-bottom: 18px;
+  }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #16a34a;
   }
   h1 {
-    font-size: clamp(30px, 4.2vw, 44px);
-    line-height: 1.15;
-    margin: 0 0 16px;
-    letter-spacing: -0.02em;
+    font-size: clamp(32px, 4.6vw, 50px);
+    line-height: 1.08;
+    margin: 0 0 18px;
+    letter-spacing: -0.035em;
+    font-weight: 750;
   }
   .lead {
     color: var(--muted);
-    font-size: 17px;
-    margin: 0 0 26px;
-    max-width: 54ch;
+    font-size: 17.5px;
+    margin: 0 0 28px;
+    max-width: 50ch;
+    line-height: 1.58;
   }
   .cta-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
   .btn-primary {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     background: var(--accent);
     color: #ffffff;
-    padding: 11px 18px;
-    border-radius: 4px;
+    padding: 12px 20px;
+    border-radius: 8px;
     font-weight: 600;
     font-size: 15px;
-    transition: background-color 160ms ease, transform 140ms ease;
+    transition: background-color 160ms ease, transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .btn-primary:hover { background: var(--accent-hover); text-decoration: none; transform: translateY(-1px); }
+  .btn-primary:hover { background: var(--accent-hover); text-decoration: none; transform: translateY(-2px); }
   .btn-primary:active { transform: translateY(0); }
   .btn-secondary {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
     background: var(--surface);
     color: var(--text);
     border: 1px solid var(--border);
-    padding: 10px 16px;
-    border-radius: 4px;
+    padding: 11px 18px;
+    border-radius: 8px;
     font-weight: 600;
     font-size: 15px;
-    transition: border-color 160ms ease, background-color 160ms ease, transform 140ms ease;
+    transition: border-color 160ms ease, transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .btn-secondary:hover { border-color: var(--accent); background: var(--surface-2); text-decoration: none; transform: translateY(-1px); }
+  .btn-secondary:hover { border-color: var(--accent); text-decoration: none; transform: translateY(-2px); }
   .btn-secondary:active { transform: translateY(0); }
-  .hero-note {
-    margin-top: 14px;
+  .hero-facts {
+    margin-top: 24px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
     font-size: 13px;
     color: var(--muted);
   }
+  .hero-facts strong { color: var(--text); font-weight: 600; }
 
+  /* Elevated interactive terminal */
   .terminal {
     background: var(--code-bg);
     color: var(--code-text);
-    border: 1px solid var(--border);
-    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 14px;
+    box-shadow: var(--shadow-lg);
     overflow: hidden;
   }
   .terminal-bar {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    padding: 9px 14px;
-    border-bottom: 1px solid #27272a;
+    gap: 8px;
+    padding: 11px 16px;
+    background: var(--code-surface);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     font-size: 12px;
     color: #a1a1aa;
   }
+  .win-dots { display: inline-flex; gap: 6px; align-items: center; }
+  .win-dots i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; background: #3f3f46; }
+  .prof-pills { display: inline-flex; gap: 4px; background: #09090b; padding: 3px; border-radius: 7px; }
+  .prof-btn {
+    background: transparent;
+    color: #a1a1aa;
+    border: none;
+    padding: 4px 10px;
+    border-radius: 5px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+  .prof-btn.active { background: var(--accent); color: #ffffff; }
   .terminal pre {
     margin: 0;
-    padding: 16px;
+    padding: 18px;
     font-family: Consolas, "Cascadia Mono", monospace;
     font-size: 12.5px;
-    line-height: 1.55;
+    line-height: 1.62;
     white-space: pre-wrap;
     word-break: break-word;
   }
-  .c-muted { color: #a1a1aa; }
+  .c-muted { color: #71717a; }
   .c-ok { color: #4ade80; }
+  .c-cmd { color: #93c5fd; }
 
-  /* Section 2: Platform switcher */
-  .section { padding: 48px 0; border-top: 1px solid var(--border); }
+  /* Platform switcher */
+  .section { padding: 64px 0; border-top: 1px solid var(--border); }
   .section-head {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: flex-end;
     gap: 16px;
-    margin-bottom: 24px;
+    margin-bottom: 26px;
   }
-  h2 { font-size: 24px; margin: 0; letter-spacing: -0.01em; }
-  .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-  .tab {
-    background: var(--surface);
-    color: var(--muted);
+  .section-kicker {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 6px;
+  }
+  h2 { font-size: clamp(24px, 3vw, 30px); margin: 0; letter-spacing: -0.025em; line-height: 1.2; }
+  .tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    background: var(--surface-soft);
+    padding: 4px;
+    border-radius: 10px;
     border: 1px solid var(--border);
-    padding: 7px 14px;
-    border-radius: 4px;
-    font-size: 14px;
+  }
+  .tab {
+    background: transparent;
+    color: var(--muted);
+    border: none;
+    padding: 8px 15px;
+    border-radius: 7px;
+    font-size: 13.5px;
     font-weight: 600;
     cursor: pointer;
-    transition: border-color 160ms ease, color 160ms ease, background-color 160ms ease, transform 120ms ease;
+    transition: background-color 160ms ease, color 160ms ease;
   }
-  .tab:hover { border-color: var(--accent); color: var(--text); }
-  .tab:active { transform: translateY(1px); }
+  .tab:hover { color: var(--text); }
   .tab[aria-selected="true"] {
-    background: var(--accent);
-    color: #ffffff;
-    border-color: var(--accent);
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
   }
   .panel {
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 22px;
+    border-radius: 12px;
+    padding: 28px;
     display: none;
   }
   .panel.active {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 24px;
-    align-items: start;
-    animation: fadeUp 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    gap: 28px;
+    align-items: center;
+    animation: fadeUp 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
-  .panel h3 { margin: 0 0 8px; font-size: 17px; }
-  .panel p { margin: 0 0 12px; color: var(--muted); font-size: 15px; }
-  .panel ul { margin: 0; padding-left: 18px; font-size: 14px; }
-  .panel li { margin-bottom: 6px; }
+  .panel h3 { margin: 0 0 10px; font-size: 19px; letter-spacing: -0.015em; }
+  .panel p { margin: 0 0 14px; color: var(--muted); font-size: 15px; }
+  .panel ul { margin: 0; padding-left: 18px; font-size: 14.5px; color: var(--text); }
+  .panel li { margin-bottom: 8px; }
   .code-box {
     position: relative;
     background: var(--code-bg);
     color: var(--code-text);
-    border-radius: 5px;
-    padding: 14px;
+    border-radius: 10px;
+    padding: 18px 16px;
     font-family: Consolas, "Cascadia Mono", monospace;
     font-size: 12.5px;
-    line-height: 1.5;
+    line-height: 1.55;
     overflow-x: auto;
   }
-  .code-box pre {
-    white-space: pre-wrap;
-    word-break: break-word;
-  }
+  .code-box pre { margin: 0; white-space: pre-wrap; word-break: break-word; padding-right: 54px; }
   .copy-btn {
     position: absolute;
-    top: 8px;
-    right: 8px;
+    top: 10px;
+    right: 10px;
     background: #27272a;
     color: #f4f4f5;
-    border: 1px solid #3f3f46;
-    border-radius: 4px;
-    padding: 4px 9px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 6px;
+    padding: 4px 10px;
     font-size: 12px;
+    font-weight: 600;
     cursor: pointer;
-    transition: border-color 150ms ease, background-color 150ms ease, transform 120ms ease;
+    transition: border-color 150ms ease, color 150ms ease, transform 120ms ease;
   }
   .copy-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
   .copy-btn.copied { border-color: #4ade80; color: #4ade80; }
 
-  /* Section 3: Architecture & NexaGuard (asymmetric split) */
+  /* Architecture & NexaGuard */
   .split {
     display: grid;
-    grid-template-columns: 1fr 1.15fr;
-    gap: 36px;
+    grid-template-columns: 0.92fr 1.08fr;
+    gap: 44px;
     align-items: start;
   }
-  .spec-list { list-style: none; padding: 0; margin: 16px 0 0; }
-  .spec-list li {
-    padding: 12px 0;
+  .pillar {
+    padding: 16px 0;
     border-bottom: 1px solid var(--border);
   }
-  .spec-list li:last-child { border-bottom: none; }
-  .spec-list strong { display: block; font-size: 15px; margin-bottom: 2px; }
-  .spec-list span { color: var(--muted); font-size: 14px; }
+  .pillar:last-child { border-bottom: none; }
+  .pillar strong { display: block; font-size: 15.5px; margin-bottom: 4px; }
+  .pillar span { color: var(--muted); font-size: 14.5px; display: block; }
 
-  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
-  .guard-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 14px;
+  .guard-list {
+    display: grid;
+    gap: 8px;
   }
-  .guard-table th, .guard-table td {
-    padding: 10px 14px;
-    border-bottom: 1px solid var(--border);
-    text-align: left;
+  .guard-item {
+    display: grid;
+    grid-template-columns: 74px 1fr;
+    gap: 14px;
+    align-items: start;
+    padding: 13px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    transition: border-color 160ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .guard-table tbody tr { transition: background-color 140ms ease; }
-  .guard-table tbody tr:hover { background: var(--surface-2); }
-  .guard-table tr:last-child td { border-bottom: none; }
-  .guard-table th { background: var(--surface-2); font-weight: 600; }
-  .tag {
+  .guard-item:hover {
+    border-color: var(--accent);
+    transform: translateX(3px);
+  }
+  .guard-id {
     font-family: Consolas, monospace;
     font-size: 12px;
     font-weight: 700;
     color: var(--accent);
-    display: inline-block;
-    transition: transform 140ms ease;
+    background: var(--accent-soft);
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-align: center;
   }
-  .guard-table tbody tr:hover .tag { transform: translateX(2px); }
+  .guard-item strong { display: block; font-size: 14.5px; margin-bottom: 2px; }
+  .guard-item span { font-size: 13.5px; color: var(--muted); }
 
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
-    .reveal { opacity: 1; transform: none; }
+  /* Dark contrast release band */
+  .cta-band {
+    margin: 20px 0 56px;
+    padding: 40px 36px;
+    border-radius: 16px;
+    background: #141418;
+    color: #f4f4f5;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 24px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .cta-band h2 { color: #ffffff; margin-bottom: 6px; }
+  .cta-band p { margin: 0; color: #a1a1aa; font-size: 15px; max-width: 52ch; }
+  .cta-band .btn-secondary {
+    background: #27272a;
+    color: #f4f4f5;
+    border-color: rgba(255, 255, 255, 0.16);
   }
 
   /* Footer */
   footer {
     border-top: 1px solid var(--border);
-    background: var(--surface);
-    padding: 24px 0;
-    font-size: 14px;
+    padding: 26px 0;
+    font-size: 13.5px;
     color: var(--muted);
   }
   .foot {
@@ -335,18 +430,26 @@
     justify-content: space-between;
     gap: 12px;
   }
-  .foot-links { display: flex; flex-wrap: wrap; gap: 16px; }
+  .foot-links { display: flex; flex-wrap: wrap; gap: 18px; }
+  .foot-links a { color: var(--muted); }
+  .foot-links a:hover { color: var(--text); }
 
-  @media (max-width: 820px) {
+  @media (max-width: 860px) {
     .hero, .panel.active, .split { grid-template-columns: 1fr; }
-    .hero { padding: 40px 0 36px; gap: 24px; }
+    .hero { padding: 44px 0 40px; gap: 28px; }
+    .cta-band { padding: 28px 22px; }
   }
   @media (max-width: 520px) {
     .wrap { padding: 0 16px; }
     .lead { font-size: 15.5px; }
-    .cta-row a { flex: 1 1 auto; text-align: center; }
+    .cta-row a { flex: 1 1 auto; justify-content: center; }
     .terminal pre, .code-box { font-size: 11.5px; }
-    .guard-table th, .guard-table td { padding: 8px 10px; font-size: 13px; }
+    .guard-item { grid-template-columns: 1fr; gap: 6px; }
+    .guard-id { justify-self: start; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    .reveal { opacity: 1; transform: none; }
   }
 </style>
 </head>
@@ -354,8 +457,8 @@
 <header>
   <div class="wrap nav">
     <a class="brand" href="#">
-      <svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true">
-        <rect x="3" y="3" width="58" height="58" rx="12" fill="#18181b" stroke="#3f3f46" stroke-width="2"/>
+      <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="3" y="3" width="58" height="58" rx="14" fill="#18181b" stroke="#3f3f46" stroke-width="2"/>
         <rect x="14" y="15" width="36" height="9" fill="#f4f4f5" class="plate-t"/>
         <rect x="18" y="27" width="28" height="11" fill="#0f6cbd"/>
         <rect x="14" y="41" width="36" height="9" fill="#d4d4d8" class="plate-b"/>
@@ -368,6 +471,7 @@
     <div class="nav-actions">
       <a href="#platform">Instalasi</a>
       <a href="#nexaguard">NexaGuard</a>
+      <a href="../docs/USER_GUIDE.md">Docs</a>
       <a href="https://github.com/frambudi75/NexaCompress" target="_blank" rel="noopener">GitHub</a>
       <button class="btn-ghost" id="themeBtn" type="button">Dark</button>
     </div>
@@ -377,42 +481,51 @@
 <main class="wrap">
   <section class="hero">
     <div>
-      <div class="eyebrow">Rust Lossless Compression Engine</div>
-      <h1>Kompresi lossless native dengan kontrol penuh atas CPU, RAM, dan keamanan data.</h1>
+      <div class="status-chip"><span class="dot"></span>Native Rust Engine &middot; Apache 2.0</div>
+      <h1>Kompresi lossless yang hemat resource dan menjaga keutuhan data.</h1>
       <p class="lead">
-        NexaCompress menggabungkan format kontainer <code>.nxc</code>, codec native (NXC-LZ, Huffman, rANS),
-        dan proteksi <strong>NexaGuard</strong> dalam satu engine untuk Windows, Linux, dan Docker.
+        Format kontainer <code>.nxc</code>, codec native (NXC-LZ, Huffman, rANS), dan lapisan keamanan
+        <strong>NexaGuard</strong> dalam satu engine untuk Windows, Linux, dan Docker.
       </p>
       <div class="cta-row">
         <a class="btn-primary" href="https://github.com/frambudi75/NexaCompress/releases" target="_blank" rel="noopener">Download Release</a>
         <a class="btn-secondary" href="../docs/USER_GUIDE.pdf" target="_blank" rel="noopener">Panduan PDF</a>
-        <a class="btn-secondary" href="https://github.com/frambudi75/NexaCompress" target="_blank" rel="noopener">Source Code</a>
+        <a class="btn-secondary" href="https://github.com/frambudi75/NexaCompress" target="_blank" rel="noopener">GitHub</a>
       </div>
-      <div class="hero-note">Lisensi Apache 2.0 &middot; Tanpa re-encoding media &middot; Byte-exact restoration</div>
+      <div class="hero-facts">
+        <div><strong>Byte-exact</strong> tanpa re-encoding media</div>
+        <div><strong>Bounded RAM</strong> lewat batas chunk &amp; worker</div>
+        <div><strong>WinRAR-style</strong> preview di Windows</div>
+      </div>
     </div>
 
     <div class="terminal">
       <div class="terminal-bar">
-        <span>nxc CLI</span>
-        <span>NXC v1 &middot; CRC32C + BLAKE3</span>
+        <span class="win-dots"><i></i><i></i><i></i></span>
+        <div class="prof-pills" role="group" aria-label="Pilih profil CLI">
+          <button class="prof-btn" type="button" data-prof="fast">Fast</button>
+          <button class="prof-btn active" type="button" data-prof="balanced">Balanced</button>
+          <button class="prof-btn" type="button" data-prof="max">Max</button>
+        </div>
       </div>
-      <pre><span class="c-muted"># Kompres folder dengan batas resource rendah</span>
-$ nxc compress /srv/backup -o backup.nxc --profile max --policy low
-compressed 124518400 -&gt; 41892310 bytes (119 chunks)
+      <pre id="termOut"><span class="c-muted"># Kompres folder dengan profil balanced</span>
+<span class="c-cmd">$ nxc compress /srv/backup -o backup.nxc --profile balanced --policy normal</span>
+compressed 124518400 -&gt; 46210944 bytes (119 chunks)
 
-<span class="c-muted"># Cek integritas seluruh chunk sebelum restore</span>
-$ nxc test backup.nxc
+<span class="c-muted"># Verifikasi CRC32C &amp; BLAKE3 sebelum restore</span>
+<span class="c-cmd">$ nxc test backup.nxc</span>
 <span class="c-ok">ok: 119 chunks, 124518400 uncompressed bytes verified</span>
 
 <span class="c-muted"># Ekstrak aman (tolak overwrite tanpa --force)</span>
-$ nxc decompress backup.nxc --auto --allow-dir /srv/restore</pre>
+<span class="c-cmd">$ nxc decompress backup.nxc --auto --allow-dir /srv/restore</span></pre>
     </div>
   </section>
 
   <section class="section reveal" id="platform">
     <div class="section-head">
       <div>
-        <h2>Satu Engine, Tiga Cara Pakai</h2>
+        <div class="section-kicker">Multi-Platform</div>
+        <h2>Satu engine untuk desktop maupun server</h2>
       </div>
       <div class="tabs" role="tablist">
         <button class="tab" type="button" role="tab" aria-selected="true" data-tab="win">Windows</button>
@@ -423,17 +536,17 @@ $ nxc decompress backup.nxc --auto --allow-dir /srv/restore</pre>
 
     <div class="panel active" id="panel-win" role="tabpanel">
       <div>
-        <h3>Installer NSIS + Klik Kanan Explorer + Preview</h3>
-        <p>Pasang lewat <code>NexaCompress-Setup.exe</code> tanpa butuh hak admin. Langsung terintegrasi ke Windows Explorer dan GUI desktop.</p>
+        <h3>Installer NSIS + Klik Kanan + Archive Preview</h3>
+        <p>Pasang lewat <code>NexaCompress-Setup.exe</code> tanpa hak admin. Terintegrasi langsung dengan Windows Explorer dan GUI.</p>
         <ul>
-          <li>Klik kanan file/folder &rarr; <strong>NexaCompress</strong> (Fast / Balanced / Max) berjalan senyap tanpa jendela CMD.</li>
-          <li>Double-click file <code>.nxc</code> membuka <strong>Archive Preview</strong> untuk lihat isi, buka 1 file, atau ekstrak semua.</li>
-          <li>Perintah <code>nxc</code> otomatis tersedia di PowerShell dan CMD.</li>
+          <li>Klik kanan file/folder &rarr; <strong>NexaCompress</strong> berjalan senyap tanpa jendela CMD.</li>
+          <li>Double-click file <code>.nxc</code> membuka <strong>Archive Preview</strong> untuk lihat isi, buka 1 file, atau ekstrak.</li>
+          <li>CLI <code>nxc</code> otomatis tersedia di PowerShell dan CMD.</li>
         </ul>
       </div>
       <div class="code-box">
         <button class="copy-btn" type="button" data-copy="nxc compress D:\data\project --profile balanced&#10;nxc decompress D:\data\project.nxc --auto">Salin</button>
-        <pre style="margin:0"># Kompres otomatis ke project.nxc
+        <pre># Kompres otomatis ke project.nxc
 nxc compress D:\data\project --profile balanced
 
 # Ekstrak ke folder asal
@@ -444,16 +557,16 @@ nxc decompress D:\data\project.nxc --auto</pre>
     <div class="panel" id="panel-linux" role="tabpanel">
       <div>
         <h3>Binary Ringan untuk Server Linux</h3>
-        <p>Kompilasi langsung dari source atau pakai arsip rilis <code>nxc-linux-x86_64.tar.gz</code> (hanya <code>nxc</code> dan <code>nxc-service</code>, tanpa dependency GUI).</p>
+        <p>Build langsung dari source atau pakai rilis <code>nxc-linux-x86_64.tar.gz</code> (hanya <code>nxc</code> dan <code>nxc-service</code>, tanpa library GUI).</p>
         <ul>
           <li>Cocok untuk backup database, log, dan folder server dengan <code>--policy low</code>.</li>
-          <li>Dukung <code>--allow-dir</code> untuk membatasi direktori yang boleh diakses skrip otomasi.</li>
-          <li>Tersedia HTTP Service (<code>nxc-service</code>) dengan Bearer auth &amp; audit log JSONL.</li>
+          <li>Dukung <code>--allow-dir</code> untuk membatasi direktori kerja skrip backup.</li>
+          <li>HTTP Service (<code>nxc-service</code>) siap jalan dengan Bearer auth &amp; audit log JSONL.</li>
         </ul>
       </div>
       <div class="code-box">
         <button class="copy-btn" type="button" data-copy="cargo build --release --bin nxc --bin nxc-service&#10;sudo install -m 755 target/release/nxc /usr/local/bin/nxc">Salin</button>
-        <pre style="margin:0">git clone https://github.com/frambudi75/NexaCompress.git
+        <pre>git clone https://github.com/frambudi75/NexaCompress.git
 cd NexaCompress
 cargo build --release --bin nxc --bin nxc-service
 sudo install -m 755 target/release/nxc /usr/local/bin/nxc</pre>
@@ -463,16 +576,16 @@ sudo install -m 755 target/release/nxc /usr/local/bin/nxc</pre>
     <div class="panel" id="panel-docker" role="tabpanel">
       <div>
         <h3>Kontainer Minimal Berbasis Debian Slim</h3>
-        <p>Multi-stage build di <code>docker/Dockerfile</code> menghasilkan image non-root dengan <code>nxc</code> dan <code>nxc-service</code> siap jalan.</p>
+        <p>Multi-stage build di <code>docker/Dockerfile</code> menghasilkan image non-root dengan <code>nxc</code> dan <code>nxc-service</code>.</p>
         <ul>
-          <li>Autentikasi wajib lewat <code>NXC_SERVICE_TOKEN</code> dengan cooldown gagal login per IP.</li>
-          <li>Batas payload, kuota job (<code>429</code>), dan batas koneksi (<code>503</code>) aktif secara default.</li>
-          <li>Catat event keamanan ke file JSONL lewat <code>NXC_AUDIT_LOG</code>.</li>
+          <li>Autentikasi wajib via <code>NXC_SERVICE_TOKEN</code> dengan cooldown gagal login per IP.</li>
+          <li>Batas payload, kuota job (<code>429</code>), dan batas koneksi (<code>503</code>) aktif default.</li>
+          <li>Audit log keamanan JSONL lewat <code>NXC_AUDIT_LOG</code>.</li>
         </ul>
       </div>
       <div class="code-box">
         <button class="copy-btn" type="button" data-copy="docker build -f docker/Dockerfile -t nexacompress:latest .&#10;docker run -d -p 8080:8080 -e NXC_SERVICE_TOKEN=&quot;rahasia&quot; -v /srv/data:/data nexacompress:latest">Salin</button>
-        <pre style="margin:0">docker build -f docker/Dockerfile -t nexacompress:latest .
+        <pre>docker build -f docker/Dockerfile -t nexacompress:latest .
 docker run -d -p 8080:8080 \
   -e NXC_SERVICE_TOKEN="ganti-token-rahasia" \
   -v /srv/data:/data nexacompress:latest</pre>
@@ -483,42 +596,66 @@ docker run -d -p 8080:8080 \
   <section class="section reveal" id="nexaguard">
     <div class="split">
       <div>
-        <h2>Dibangun dengan NexaGuard</h2>
-        <p class="lead" style="font-size:15px;margin-top:8px;">
-          Keamanan bukan sekadar dokumen. Aturan proteksi data diterapkan langsung di core, CLI, dan HTTP service.
+        <div class="section-kicker">Security-by-Design</div>
+        <h2>NexaGuard melindungi data dari kerusakan dan penyalahgunaan</h2>
+        <p class="lead" style="font-size:15.5px;margin-top:10px;">
+          Aturan keamanan diterapkan langsung di core, decoder, CLI, dan HTTP service.
         </p>
-        <ul class="spec-list">
-          <li>
-            <strong>Media Preservation</strong>
-            <span>File JPEG, PNG, MP4, MKV, PDF, atau arsip lain tidak pernah di-re-encode. Chunk yang tidak mengecil disimpan sebagai <code>RAW</code>.</span>
-          </li>
-          <li>
-            <strong>Atomic Write &amp; Failure Recovery</strong>
-            <span>Output ditulis ke file sementara unik, di-flush, lalu di-rename hanya jika sukses. File sumber tidak pernah dihapus otomatis.</span>
-          </li>
-          <li>
-            <strong>Zero-Unsafe Decoder</strong>
-            <span>Crate <code>nxc-core</code>, <code>nxc-format</code>, dan <code>nxc-codec</code> memakai <code>#![forbid(unsafe_code)]</code> dengan batas alokasi dicek sebelum alokasi memori.</span>
-          </li>
-        </ul>
+        <div class="pillar">
+          <strong>Media Preservation</strong>
+          <span>JPEG, PNG, MP4, MKV, dan PDF tidak pernah di-re-encode. Chunk yang tidak mengecil disimpan sebagai <code>RAW</code>.</span>
+        </div>
+        <div class="pillar">
+          <strong>Atomic Write &amp; Failure Recovery</strong>
+          <span>Output ditulis ke file sementara unik, di-flush, lalu di-rename saat sukses. Sumber tidak pernah dihapus otomatis.</span>
+        </div>
+        <div class="pillar">
+          <strong>Zero-Unsafe Decoder</strong>
+          <span>Crate <code>nxc-core</code>, <code>nxc-format</code>, dan <code>nxc-codec</code> memakai <code>#![forbid(unsafe_code)]</code> dengan validasi ukuran sebelum alokasi.</span>
+        </div>
       </div>
 
-      <div class="table-wrap">
-      <table class="guard-table">
-        <thead>
-          <tr><th>ID</th><th>Aturan</th><th>Perlindungan Nyata</th></tr>
-        </thead>
-        <tbody>
-          <tr><td class="tag">NG-01</td><td>Source Protection</td><td>Sumber dibaca read-only dan tidak pernah dihapus otomatis</td></tr>
-          <tr><td class="tag">NG-02</td><td>No Silent Encryption</td><td>Tidak ada enkripsi atau penguncian data tersembunyi</td></tr>
-          <tr><td class="tag">NG-03</td><td>Safe Output</td><td><code>write_atomic</code> + tolak menimpa output tanpa <code>--force</code></td></tr>
-          <tr><td class="tag">NG-04</td><td>Path Restriction</td><td>Blokir traversal <code>../</code>, symlink, dan dukung <code>--allow-dir</code></td></tr>
-          <tr><td class="tag">NG-06</td><td>Integrity Check</td><td>CRC32C per record, mandatory <code>END</code>, dan digest BLAKE3</td></tr>
-          <tr><td class="tag">NG-07</td><td>Resource Limits</td><td>Batas keras chunk, total output, RAM, dan jumlah worker</td></tr>
-          <tr><td class="tag">NG-08/09</td><td>Abuse &amp; Audit</td><td>Throttling gagal auth per IP + audit trail JSONL</td></tr>
-        </tbody>
-      </table>
+      <div class="guard-list">
+        <div class="guard-item">
+          <div class="guard-id">NG-01</div>
+          <div><strong>Source Protection</strong><span>File sumber dibaca read-only dan tidak pernah dihapus otomatis.</span></div>
+        </div>
+        <div class="guard-item">
+          <div class="guard-id">NG-02</div>
+          <div><strong>No Silent Encryption</strong><span>Tidak ada enkripsi atau penguncian file tersembunyi.</span></div>
+        </div>
+        <div class="guard-item">
+          <div class="guard-id">NG-03</div>
+          <div><strong>Safe Output</strong><span><code>write_atomic</code> + menolak menimpa output yang ada tanpa <code>--force</code>.</span></div>
+        </div>
+        <div class="guard-item">
+          <div class="guard-id">NG-04</div>
+          <div><strong>Path Restriction</strong><span>Blokir traversal <code>../</code>, symlink, dan dukung batas <code>--allow-dir</code>.</span></div>
+        </div>
+        <div class="guard-item">
+          <div class="guard-id">NG-06</div>
+          <div><strong>Integrity Verification</strong><span>CRC32C per record, mandatory <code>END</code>, dan digest BLAKE3.</span></div>
+        </div>
+        <div class="guard-item">
+          <div class="guard-id">NG-07</div>
+          <div><strong>Resource Limits</strong><span>Batas keras chunk, total output, RAM, dan jumlah worker.</span></div>
+        </div>
+        <div class="guard-item">
+          <div class="guard-id">NG-08/09</div>
+          <div><strong>Abuse Detection &amp; Audit</strong><span>Throttling gagal auth per IP (<code>429</code>) + audit trail JSONL.</span></div>
+        </div>
       </div>
+    </div>
+  </section>
+
+  <section class="cta-band reveal">
+    <div>
+      <h2>Siap dicoba di Windows atau server Linux</h2>
+      <p>Unduh installer Windows, arsip binary Linux, atau panduan lengkap dalam format PDF.</p>
+    </div>
+    <div class="cta-row">
+      <a class="btn-primary" href="https://github.com/frambudi75/NexaCompress/releases" target="_blank" rel="noopener">Download v0.9.0</a>
+      <a class="btn-secondary" href="../docs/USER_GUIDE.pdf" target="_blank" rel="noopener">Panduan PDF</a>
     </div>
   </section>
 </main>
@@ -543,6 +680,40 @@ docker run -d -p 8080:8080 \
     const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
     root.setAttribute("data-theme", next);
     themeBtn.textContent = next === "dark" ? "Light" : "Dark";
+  });
+
+  const profiles = {
+    fast: {
+      note: "# Mode cepat: RLE + NXC-LZ cepat, hemat CPU",
+      cmd: "$ nxc compress /srv/backup -o backup.nxc --profile fast --policy normal",
+      out: "compressed 124518400 -> 54120448 bytes (119 chunks)"
+    },
+    balanced: {
+      note: "# Kompres folder dengan profil balanced",
+      cmd: "$ nxc compress /srv/backup -o backup.nxc --profile balanced --policy normal",
+      out: "compressed 124518400 -> 46210944 bytes (119 chunks)"
+    },
+    max: {
+      note: "# Mode maksimal: NXC-LZ + rANS + Delta/Shuffle, batas RAM rendah",
+      cmd: "$ nxc compress /srv/backup -o backup.nxc --profile max --policy low",
+      out: "compressed 124518400 -> 41892310 bytes (119 chunks)"
+    }
+  };
+  const termOut = document.getElementById("termOut");
+  document.querySelectorAll("[data-prof]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const p = profiles[btn.getAttribute("data-prof")];
+      document.querySelectorAll("[data-prof]").forEach((b) => b.classList.toggle("active", b === btn));
+      termOut.innerHTML =
+        `<span class="c-muted">${p.note}</span>\n` +
+        `<span class="c-cmd">${p.cmd}</span>\n` +
+        `${p.out}\n\n` +
+        `<span class="c-muted"># Verifikasi CRC32C &amp; BLAKE3 sebelum restore</span>\n` +
+        `<span class="c-cmd">$ nxc test backup.nxc</span>\n` +
+        `<span class="c-ok">ok: 119 chunks, 124518400 uncompressed bytes verified</span>\n\n` +
+        `<span class="c-muted"># Ekstrak aman (tolak overwrite tanpa --force)</span>\n` +
+        `<span class="c-cmd">$ nxc decompress backup.nxc --auto --allow-dir /srv/restore</span>`;
+    });
   });
 
   document.querySelectorAll("[data-tab]").forEach((btn) => {
