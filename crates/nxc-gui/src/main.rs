@@ -973,8 +973,10 @@ fn run_compress_dir(
     } else {
         (s.total_stream_bytes as f64 / s.total_uncompressed as f64) * 100.0
     };
+    // JPG/MP4/ZIP are already compressed; tell the user a tiny gain is expected, not a bug.
+    let hint = if pct >= 90.0 { "\nInfo  : data sudah terkompresi (JPG/MP4/ZIP), hasil kecil itu normal" } else { "" };
     Ok(format!(
-        "Kompresi folder selesai ({:.2}s)\nInput : {} bytes\nOutput: {} bytes ({pct:.1}%)\nChunks: {}\nTujuan: {}",
+        "Kompresi folder selesai ({:.2}s)\nInput : {} bytes\nOutput: {} bytes ({pct:.1}%){hint}\nChunks: {}\nTujuan: {}",
         t0.elapsed().as_secs_f64(),
         s.total_uncompressed,
         s.total_stream_bytes,
@@ -1045,8 +1047,10 @@ fn run_compress(
     } else {
         (s.total_stream_bytes as f64 / s.total_uncompressed as f64) * 100.0
     };
+    // JPG/MP4/ZIP are already compressed; tell the user a tiny gain is expected, not a bug.
+    let hint = if pct >= 90.0 { "\nInfo  : data sudah terkompresi (JPG/MP4/ZIP), hasil kecil itu normal" } else { "" };
     Ok(format!(
-        "Kompresi selesai ({:.2}s)\nInput : {} bytes\nOutput: {} bytes ({pct:.1}%)\nChunks: {}\nTujuan: {}",
+        "Kompresi selesai ({:.2}s)\nInput : {} bytes\nOutput: {} bytes ({pct:.1}%){hint}\nChunks: {}\nTujuan: {}",
         t0.elapsed().as_secs_f64(),
         s.total_uncompressed,
         s.total_stream_bytes,
