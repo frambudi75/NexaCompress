@@ -1,12 +1,12 @@
 //! Standalone HTTP/1.1 service for NexaCompress (`INTEGRATION_DESIGN.md` §4).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader, Cursor, Read, Write};
 use std::net::{IpAddr, TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -131,10 +131,53 @@ struct Metrics {
     bytes_out: AtomicU64,
 }
 
+struct QueuedJob {
+    id: String,
+    input_path: PathBuf,
+    output_path: PathBuf,
+    profile: Profile,
+    _mem_guard: MemoryGuard,
+}
+
+#[derive(Default)]
+struct FairQueue {
+    users: VecDeque<String>,
+    pending: HashMap<String, VecDeque<QueuedJob>>,
+}
+
+impl FairQueue {
+    fn push(&mut self, owner: &str, job: QueuedJob) {
+        let q = self.pending.entry(owner.to_string()).or_default();
+        if q.is_empty() {
+            self.users.push_back(owner.to_string());
+        }
+        q.push_back(job);
+    }
+
+    fn pop_next(&mut self) -> Option<QueuedJob> {
+        while let Some(owner) = self.users.pop_front() {
+            if let Some(q) = self.pending.get_mut(&owner) {
+                if let Some(job) = q.pop_front() {
+                    if !q.is_empty() {
+                        self.users.push_back(owner);
+                    } else {
+                        self.pending.remove(&owner);
+                    }
+                    return Some(job);
+                }
+            }
+            self.pending.remove(&owner);
+        }
+        None
+    }
+}
+
 /// Shared service state.
 pub struct ServiceState {
     config: ServiceConfig,
     jobs: Mutex<HashMap<String, JobRecord>>,
+    queue: Mutex<FairQueue>,
+    queue_cv: Condvar,
     auth_failures: Mutex<HashMap<IpAddr, (usize, Instant)>>,
     audit_lock: Mutex<()>,
     active_connections: AtomicUsize,
@@ -153,15 +196,36 @@ impl ServiceState {
                 fs::create_dir_all(parent)?;
             }
         }
-        Ok(Arc::new(Self {
+        let state = Arc::new(Self {
             config,
             jobs: Mutex::new(HashMap::new()),
+            queue: Mutex::new(FairQueue::default()),
+            queue_cv: Condvar::new(),
             auth_failures: Mutex::new(HashMap::new()),
             audit_lock: Mutex::new(()),
             active_connections: AtomicUsize::new(0),
             reserved_memory: AtomicU64::new(0),
             metrics: Metrics::default(),
-        }))
+        });
+        // Spawn 2 fair-scheduler workers pulling round-robin per user.
+        for _ in 0..2 {
+            let st = Arc::clone(&state);
+            thread::spawn(move || {
+                loop {
+                    let job = {
+                        let mut q = st.queue.lock().unwrap();
+                        loop {
+                            if let Some(j) = q.pop_next() {
+                                break j;
+                            }
+                            q = st.queue_cv.wait(q).unwrap();
+                        }
+                    };
+                    run_queued_job(&st, job);
+                }
+            });
+        }
+        Ok(state)
     }
 }
 
@@ -525,64 +589,80 @@ fn handle_submit_job<R: Read>(
         );
     }
 
-    let st = Arc::clone(state);
-    let job_id = id.clone();
-    let mem_guard = _mem_guard;
-    thread::spawn(move || {
-        let _mem_guard = mem_guard;
-        {
-            let mut jobs = st.jobs.lock().unwrap();
-            if let Some(j) = jobs.get_mut(&job_id) {
-                if j.status == JobStatus::Cancelled {
-                    return;
-                }
-                j.status = JobStatus::Running;
-            }
-        }
-
-        let res = (|| -> nexacompress::Result<u64> {
-            let engine = Compressor::with_profile(st.config.limits, profile)?;
-            let src = File::open(&input_path)?;
-            let dst = File::create(&output_path)?;
-            let stats = engine.compress_reader_with_cancel(
-                src,
-                dst,
-                Some(input.len() as u64),
-                Some(&cancel),
-            )?;
-            Ok(stats.total_stream_bytes)
-        })();
-        let _ = fs::remove_file(&input_path);
-
-        let mut jobs = st.jobs.lock().unwrap();
-        if let Some(j) = jobs.get_mut(&job_id) {
-            if j.status == JobStatus::Cancelled {
-                let _ = fs::remove_dir_all(&j.dir);
-                return;
-            }
-            match res {
-                Ok(out_bytes) => {
-                    st.metrics.bytes_out.fetch_add(out_bytes, Ordering::Relaxed);
-                    j.status = JobStatus::Completed;
-                    j.finished_at = Some(Instant::now());
-                }
-                Err(Error::Cancelled) => {
-                    j.status = JobStatus::Cancelled;
-                    j.finished_at = Some(Instant::now());
-                    let _ = fs::remove_dir_all(&j.dir);
-                }
-                Err(err) => {
-                    j.status = JobStatus::Failed;
-                    j.error = Some(err.to_string());
-                    j.finished_at = Some(Instant::now());
-                    let _ = fs::remove_file(&j.output_path);
-                }
-            }
-        }
-    });
+    {
+        let mut q = state.queue.lock().unwrap();
+        q.push(
+            owner,
+            QueuedJob {
+                id: id.clone(),
+                input_path,
+                output_path,
+                profile,
+                _mem_guard,
+            },
+        );
+    }
+    state.queue_cv.notify_one();
 
     let body = format!(r#"{{"id":"{id}","state":"queued"}}"#);
     write_json(&mut stream, 202, &body)
+}
+
+fn run_queued_job(st: &Arc<ServiceState>, job: QueuedJob) {
+    let QueuedJob {
+        id: job_id,
+        input_path,
+        output_path,
+        profile,
+        _mem_guard,
+    } = job;
+    let (cancel, input_len) = {
+        let mut jobs = st.jobs.lock().unwrap();
+        let Some(j) = jobs.get_mut(&job_id) else {
+            return;
+        };
+        if j.status == JobStatus::Cancelled {
+            return;
+        }
+        j.status = JobStatus::Running;
+        let len = fs::metadata(&input_path).ok().map(|m| m.len());
+        (j.cancel.clone(), len)
+    };
+
+    let res = (|| -> nexacompress::Result<u64> {
+        let engine = Compressor::with_profile(st.config.limits, profile)?;
+        let src = File::open(&input_path)?;
+        let dst = File::create(&output_path)?;
+        let stats = engine.compress_reader_with_cancel(src, dst, input_len, Some(&cancel))?;
+        Ok(stats.total_stream_bytes)
+    })();
+    let _ = fs::remove_file(&input_path);
+
+    let mut jobs = st.jobs.lock().unwrap();
+    if let Some(j) = jobs.get_mut(&job_id) {
+        if j.status == JobStatus::Cancelled {
+            let _ = fs::remove_dir_all(&j.dir);
+            return;
+        }
+        match res {
+            Ok(out_bytes) => {
+                st.metrics.bytes_out.fetch_add(out_bytes, Ordering::Relaxed);
+                j.status = JobStatus::Completed;
+                j.finished_at = Some(Instant::now());
+            }
+            Err(Error::Cancelled) => {
+                j.status = JobStatus::Cancelled;
+                j.finished_at = Some(Instant::now());
+                let _ = fs::remove_dir_all(&j.dir);
+            }
+            Err(err) => {
+                j.status = JobStatus::Failed;
+                j.error = Some(err.to_string());
+                j.finished_at = Some(Instant::now());
+                let _ = fs::remove_file(&j.output_path);
+            }
+        }
+    }
 }
 
 fn handle_job_status(
@@ -918,5 +998,31 @@ mod tests {
         }
         assert_eq!(state.reserved_memory.load(Ordering::Relaxed), 512);
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn fair_queue_alternates_between_users() {
+        let state = ServiceState::new(ServiceConfig {
+            work_dir: std::env::temp_dir().join("nxc-service-fair-test"),
+            ..ServiceConfig::default()
+        })
+        .unwrap();
+        let mk = |id: &str| QueuedJob {
+            id: id.to_string(),
+            input_path: PathBuf::new(),
+            output_path: PathBuf::new(),
+            profile: Profile::Balanced,
+            _mem_guard: MemoryGuard {
+                state: Arc::clone(&state),
+                bytes: 0,
+            },
+        };
+        let mut q = FairQueue::default();
+        q.push("alice", mk("a1"));
+        q.push("alice", mk("a2"));
+        q.push("alice", mk("a3"));
+        q.push("bob", mk("b1"));
+        let order: Vec<String> = std::iter::from_fn(|| q.pop_next().map(|j| j.id)).collect();
+        assert_eq!(order, vec!["a1", "b1", "a2", "a3"]);
     }
 }
