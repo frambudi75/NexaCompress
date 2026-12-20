@@ -204,6 +204,12 @@ hardware and software environment, repetitions, and variance.
 | `0.5.0` | Transforms, rANS, tuned defaults, benchmark suite |
 | `0.6.0` | HTTP service and Docker image |
 | `0.9.0` | Hardening complete, format candidate |
+| `0.9.1` | Service RBAC, GUI media hint, `SHA256SUMS.txt` |
+| `0.9.2` | Concurrency & resource hardening (`NXC_MAX_MEMORY_MB`, startup `.tmp` cleanup, fair scheduling) |
+| `0.9.3` | Decoder security & NXC compatibility test suite |
+| `0.9.4` | Crash recovery & storage safety |
+| `0.9.5` | Stress test matrix (1–10 GB, 20 concurrent, low RAM) & external benchmarks |
+| `0.9.6` | Security review, `cargo audit`, & Release Candidate |
 | `1.0.0` | Frozen format, stable API, CLI, service, binaries |
 
 Versions are milestones, not calendar commitments.

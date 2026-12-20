@@ -104,7 +104,7 @@ attacks, device files, and overwriting existing files.
 A `SECURITY.md` with a private reporting channel and a disclosure policy
 is published before the first public release.
 
-## 9. NexaGuard Security Layer (`NG-01` to `NG-12`)
+## 9. NexaGuard Security Layer (`NG-01` to `NG-16`)
 
 NexaGuard is the cross-component security baseline spanning `nxc-core`, `nxc-format`, `nxc-codec`, `nexacompress`, `nxc-cli`, `nxc-service`, and `nxc-gui` (see `RESPONSIBLE_USE_POLICY.md`).
 
@@ -122,4 +122,8 @@ NexaGuard is the cross-component security baseline spanning `nxc-core`, `nxc-for
 | `NG-10` | Safe Decoder | Implemented: bounds checked before allocation, `#![forbid(unsafe_code)]` in core/format/codec |
 | `NG-11` | Failure Recovery | Implemented: `.tmp` files are removed on error/cancel; source files stay untouched |
 | `NG-12` | Secure Service | Implemented: per-user Bearer RBAC (`constant_time_eq`), cross-user job isolation (`403`), per-user & global job quotas (`429`), auth throttling, `max_sync_bytes`/`max_async_bytes`, `job_ttl`, isolated `work_dir` (TLS via reverse proxy) |
+| `NG-13` | Resource Exhaustion Protection | Partial: global atomic memory budget (`NXC_MAX_MEMORY_MB` / `503`), per-user job quota; fair multi-user job scheduling planned for `0.9.2` |
+| `NG-14` | Job Isolation | Implemented: per-job isolated `work_dir` subdirectory + cross-user `403` enforcement |
+| `NG-15` | Secure Temporary Storage | Implemented: `write_atomic` (`.tmp` + flush + rename) + automatic startup `*.tmp` cleanup in `work_dir` |
+| `NG-16` | Dependency Security | Planned: automated `cargo audit` & reproducible dependency check before `1.0.0` |
 
