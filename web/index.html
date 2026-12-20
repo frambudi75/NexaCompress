@@ -99,7 +99,7 @@
           <button class="prof-btn px-2.5 py-1 rounded text-xs font-semibold text-zinc-400 hover:text-zinc-100 transition-colors" type="button" data-prof="max">Max</button>
         </div>
       </div>
-      <pre id="termOut" class="p-4 sm:p-5 font-mono text-xs leading-relaxed whitespace-pre-wrap break-words"><span class="text-zinc-500"># Balanced profile: LZ + Huffman, 1 MiB chunk</span>
+      <pre id="termOut" class="p-4 sm:p-5 font-mono text-xs leading-relaxed whitespace-pre-wrap break-words"><span class="text-zinc-500"># Illustrative CLI example (see #benchmarks below for measured runs)</span>
 <span class="text-sky-300">$ nxc compress nxc.exe -o nxc.exe.nxc --profile balanced --policy normal</span>
 compressed 2238536 -&gt; 946482 bytes (3 chunks)
 
@@ -158,8 +158,8 @@ compressed 2238536 -&gt; 946482 bytes (3 chunks)
           <p data-i18n-html="feat_1_desc" class="text-sm text-zinc-600 dark:text-zinc-400">Enforced <code class="font-mono text-xs">--memory-limit</code>, <code class="font-mono text-xs">--workers</code>, and <code class="font-mono text-xs">low/normal/high</code> policies prevent OOM on large backups.</p>
         </div>
         <div class="p-5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10">
-          <h3 data-i18n="feat_2_title" class="text-base font-bold mb-1">Windows Archive Preview &amp; Context Menu</h3>
-          <p data-i18n-html="feat_2_desc" class="text-sm text-zinc-600 dark:text-zinc-400">Double-click <code class="font-mono text-xs">.nxc</code> to browse/open contents; right-click Explorer actions run silently without CMD windows.</p>
+          <h3 data-i18n="feat_2_title" class="text-base font-bold mb-1">Windows Explorer Integration</h3>
+          <p data-i18n-html="feat_2_desc" class="text-sm text-zinc-600 dark:text-zinc-400">Double-click <code class="font-mono text-xs">.nxc</code> to preview contents, or run compression directly from Windows Explorer without opening a terminal window.</p>
         </div>
       </div>
     </div>
@@ -167,12 +167,37 @@ compressed 2238536 -&gt; 946482 bytes (3 chunks)
 
   <!-- NexaGuard 4 Pillars -->
   <section id="nexaguard" class="reveal py-14 sm:py-16 border-t border-zinc-900/10 dark:border-white/10">
-    <div class="flex flex-wrap items-end justify-between gap-4 mb-8">
+    <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
       <div>
-        <div class="text-xs font-bold uppercase tracking-wider text-brand dark:text-brand-light mb-1.5">NexaGuard Security Layer</div>
-        <h2 data-i18n="guard_title" class="text-2xl sm:text-3xl font-bold tracking-tight">Four security pillars enforced in runtime code</h2>
+        <div class="text-xs font-bold uppercase tracking-wider text-brand dark:text-brand-light mb-1.5">NexaGuard Security Layer (NG-01 &ndash; NG-12)</div>
+        <h2 data-i18n="guard_title" class="text-2xl sm:text-3xl font-bold tracking-tight">NexaGuard &mdash; Security Controls for Data Integrity and Safe Processing</h2>
+        <p data-i18n="guard_sub" class="text-sm sm:text-[15px] text-zinc-600 dark:text-zinc-400 mt-2 max-w-[68ch]">Security controls designed to preserve data integrity, bound resource consumption, and reduce operational misuse.</p>
       </div>
       <a href="https://github.com/frambudi75/NexaCompress/blob/main/docs/RESPONSIBLE_USE_POLICY.md" target="_blank" rel="noopener" class="text-sm font-semibold">Responsible Use Policy &rarr;</a>
+    </div>
+
+    <!-- NexaGuard Security Status -->
+    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 mb-6 text-xs">
+      <div class="p-3 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10">
+        <div class="text-zinc-500 mb-1">Source Protection</div>
+        <div class="font-semibold text-green-700 dark:text-green-400">Implemented</div>
+      </div>
+      <div class="p-3 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10">
+        <div class="text-zinc-500 mb-1">Safe Output</div>
+        <div class="font-semibold text-green-700 dark:text-green-400">Implemented</div>
+      </div>
+      <div class="p-3 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10">
+        <div class="text-zinc-500 mb-1">Resource Limits</div>
+        <div class="font-semibold text-green-700 dark:text-green-400">Implemented</div>
+      </div>
+      <div class="p-3 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10">
+        <div class="text-zinc-500 mb-1">Security Validation</div>
+        <div class="font-semibold text-amber-700 dark:text-amber-400">Ongoing</div>
+      </div>
+      <div class="col-span-2 sm:col-span-1 p-3 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10">
+        <div class="text-zinc-500 mb-1">Sealed Mode</div>
+        <div class="font-semibold text-zinc-600 dark:text-zinc-400">Planned (post-1.0)</div>
+      </div>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -322,6 +347,7 @@ compressed 2238536 -&gt; 946482 bytes (3 chunks)
       <div class="whitespace-pre-wrap break-words">cargo build --release --bin nxc --bin nxc-service
 docker build -f docker/Dockerfile -t nexacompress:latest .
 docker run -d -p 8080:8080 -e NXC_SERVICE_TOKEN="secret" -e NXC_AUDIT_LOG="/data/audit.jsonl" -v /srv/data:/data nexacompress:latest</div>
+      <div data-i18n="docker_note" class="mt-3 pt-3 border-t border-white/10 font-sans text-[11.5px] text-zinc-400">Security note: <code class="font-mono text-zinc-300">-v /srv/data:/data</code> exposes only that host directory to the non-root container; mount only the target backup path with least-privilege permissions.</div>
     </div>
   </section>
 </main>
@@ -458,9 +484,11 @@ docker run -d -p 8080:8080 -e NXC_SERVICE_TOKEN="secret" -e NXC_AUDIT_LOG="/data
       feat_main_desc: 'Each chunk is evaluated through reversible transforms (<code class="font-mono text-xs">Delta</code>, <code class="font-mono text-xs">ByteShuffle</code>, <code class="font-mono text-xs">BitShuffle</code>) and native codecs (<code class="font-mono text-xs">RLE</code>, <code class="font-mono text-xs">NXC-LZ</code>, <code class="font-mono text-xs">Huffman</code>, <code class="font-mono text-xs">rANS</code>). Already-compressed media (<code class="font-mono text-xs">JPEG</code>, <code class="font-mono text-xs">MP4</code>, <code class="font-mono text-xs">PDF</code>) falls back to <code class="font-mono text-xs">RAW</code> with zero quality loss.',
       feat_1_title: "Bounded Streaming Pipeline",
       feat_1_desc: 'Enforced <code class="font-mono text-xs">--memory-limit</code>, <code class="font-mono text-xs">--workers</code>, and <code class="font-mono text-xs">low/normal/high</code> policies prevent OOM on large backups.',
-      feat_2_title: "Windows Archive Preview & Context Menu",
-      feat_2_desc: 'Double-click <code class="font-mono text-xs">.nxc</code> to browse/open contents; right-click Explorer actions run silently without CMD windows.',
-      guard_title: "Four security pillars enforced in runtime code",
+      feat_2_title: "Windows Explorer Integration",
+      feat_2_desc: 'Double-click <code class="font-mono text-xs">.nxc</code> to preview contents, or run compression directly from Windows Explorer without opening a terminal window.',
+      guard_title: "NexaGuard — Security Controls for Data Integrity and Safe Processing",
+      guard_sub: "Security controls designed to preserve data integrity, bound resource consumption, and reduce operational misuse.",
+      docker_note: "Security note: -v /srv/data:/data exposes only that host directory to the non-root container; mount only the target backup path with least-privilege permissions.",
       p1_desc: 'CRC32C on every header, metadata, and chunk record; mandatory <code class="font-mono text-xs">END</code> trailer; optional <code class="font-mono text-xs">BLAKE3</code> digest verified by <code class="font-mono text-xs">nxc test</code>.',
       p2_desc: 'Sources open read-only and are never deleted. Outputs use <code class="font-mono text-xs">write_atomic</code> (<code class="font-mono text-xs">.tmp</code> + flush + rename) and CLI blocks overwrites without <code class="font-mono text-xs">--force</code>.',
       p3_desc: 'Bounds checked before memory allocation to reject decompression bombs. Hard limits on chunk size, total output, worker count, and service connections (<code class="font-mono text-xs">503</code>).',
@@ -482,9 +510,11 @@ docker run -d -p 8080:8080 -e NXC_SERVICE_TOKEN="secret" -e NXC_AUDIT_LOG="/data
       feat_main_desc: 'Setiap chunk dievaluasi lewat transformasi reversibel (<code class="font-mono text-xs">Delta</code>, <code class="font-mono text-xs">ByteShuffle</code>, <code class="font-mono text-xs">BitShuffle</code>) dan codec native (<code class="font-mono text-xs">RLE</code>, <code class="font-mono text-xs">NXC-LZ</code>, <code class="font-mono text-xs">Huffman</code>, <code class="font-mono text-xs">rANS</code>). Media terkompresi (<code class="font-mono text-xs">JPEG</code>, <code class="font-mono text-xs">MP4</code>, <code class="font-mono text-xs">PDF</code>) otomatis fallback ke <code class="font-mono text-xs">RAW</code>.',
       feat_1_title: "Pipeline Streaming Terbatas",
       feat_1_desc: 'Batas keras <code class="font-mono text-xs">--memory-limit</code>, <code class="font-mono text-xs">--workers</code>, dan kebijakan <code class="font-mono text-xs">low/normal/high</code> mencegah OOM saat backup besar.',
-      feat_2_title: "Archive Preview & Klik Kanan Windows",
-      feat_2_desc: 'Klik 2x <code class="font-mono text-xs">.nxc</code> untuk lihat/buka isi arsip; aksi klik kanan Explorer berjalan senyap tanpa jendela CMD.',
-      guard_title: "Empat pilar keamanan yang ditegakkan di kode runtime",
+      feat_2_title: "Windows Explorer Integration",
+      feat_2_desc: 'Klik 2x <code class="font-mono text-xs">.nxc</code> untuk lihat isi arsip, atau jalankan kompresi langsung dari Windows Explorer tanpa membuka jendela terminal.',
+      guard_title: "NexaGuard — Kontrol Keamanan untuk Integritas Data & Proses Aman",
+      guard_sub: "Lapisan kontrol keamanan NexaCompress yang dirancang untuk menjaga integritas data, membatasi penggunaan resource, dan mengurangi risiko penyalahgunaan proses.",
+      docker_note: "Catatan izin: -v /srv/data:/data hanya membuka akses folder tersebut ke container non-root; mount hanya folder backup yang dibutuhkan dengan izin minimal.",
       p1_desc: 'CRC32C di setiap header, metadata, dan chunk; mandatory <code class="font-mono text-xs">END</code> trailer; digest <code class="font-mono text-xs">BLAKE3</code> terverifikasi lewat <code class="font-mono text-xs">nxc test</code>.',
       p2_desc: 'Sumber dibuka read-only dan tidak pernah dihapus. Output memakai <code class="font-mono text-xs">write_atomic</code> dan CLI menolak overwrite tanpa <code class="font-mono text-xs">--force</code>.',
       p3_desc: 'Batas dicek sebelum alokasi memori untuk menolak decompression bomb. Batas keras ukuran chunk, total output, worker, dan koneksi (<code class="font-mono text-xs">503</code>).',
