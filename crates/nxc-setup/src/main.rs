@@ -83,7 +83,7 @@ mod windows_app {
                 add_path: true,
                 shortcuts: true,
                 context_menu: true,
-                status: "Siap memasang NexaCompress 0.9.0.".to_string(),
+                status: "Siap memasang NexaCompress 0.9.1.".to_string(),
             };
             if uninstall_mode {
                 app.status = match do_uninstall(&app.install_dir) {
@@ -108,7 +108,7 @@ mod windows_app {
                 )
                 .show(ctx, |ui| {
                     ui.label(
-                        RichText::new("NexaCompress 0.9.0 Setup")
+                        RichText::new("NexaCompress 0.9.1 Setup")
                             .size(20.0)
                             .strong()
                             .color(Color32::WHITE),
@@ -311,8 +311,8 @@ mod windows_app {
         }
 
         let uninst_key = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\NexaCompress";
-        reg_add(uninst_key, Some("DisplayName"), "NexaCompress 0.9.0")?;
-        reg_add(uninst_key, Some("DisplayVersion"), "0.9.0")?;
+        reg_add(uninst_key, Some("DisplayName"), "NexaCompress 0.9.1")?;
+        reg_add(uninst_key, Some("DisplayVersion"), "0.9.1")?;
         reg_add(uninst_key, Some("Publisher"), "NexaCompress Authors")?;
         reg_add(uninst_key, Some("DisplayIcon"), &gui)?;
         reg_add(

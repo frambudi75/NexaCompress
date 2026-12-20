@@ -44,7 +44,7 @@
         <polygon points="56,26 49,32 56,38" fill="#f4f4f5" class="chev-r"/>
       </svg>
       <span>NexaCompress</span>
-      <span class="font-mono text-[11px] font-semibold text-brand dark:text-brand-light bg-brand/10 px-2.5 py-0.5 rounded-full">v0.9.0 RC &middot; NXC v1 Provisional</span>
+      <span class="font-mono text-[11px] font-semibold text-brand dark:text-brand-light bg-brand/10 px-2.5 py-0.5 rounded-full">v0.9.1 RC &middot; NXC v1 Provisional</span>
     </a>
     <nav class="flex flex-wrap items-center gap-3.5 sm:gap-5 text-[13.5px] font-medium">
       <a href="#overview" data-i18n="nav_overview" class="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">Overview</a>
@@ -319,7 +319,7 @@ compressed 2238536 -&gt; 946482 bytes (3 chunks)
     <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
       <div>
         <div class="text-xs font-bold uppercase tracking-wider text-brand dark:text-brand-light mb-1.5">Downloads &amp; Verification</div>
-        <h2 data-i18n="dl_title" class="text-2xl sm:text-3xl font-bold tracking-tight">Release v0.9.0 RC artifacts &amp; SHA-256 checksums</h2>
+        <h2 data-i18n="dl_title" class="text-2xl sm:text-3xl font-bold tracking-tight">Release v0.9.1 RC artifacts &amp; SHA-256 checksums</h2>
       </div>
       <a href="https://github.com/frambudi75/NexaCompress/releases" target="_blank" rel="noopener" class="px-4 py-2 rounded-lg bg-brand hover:bg-brand-hover text-white text-sm font-semibold transition-colors">GitHub Releases &rarr;</a>
     </div>
@@ -514,7 +514,7 @@ docker run -d -p 127.0.0.1:8080:8080 -e NXC_SERVICE_TOKEN="replace-with-secret" 
       p3_desc: 'Bounds checked before memory allocation to reject decompression bombs. Hard limits on chunk size, total output, worker count, and service connections (<code class="font-mono text-xs">503</code>).',
       p4_desc: 'Archive traversal/symlink blocking, CLI <code class="font-mono text-xs">--allow-dir</code> sandboxing, Bearer auth with per-IP <code class="font-mono text-xs">429</code> throttling, and <code class="font-mono text-xs">NXC_AUDIT_LOG</code> JSONL. Continuous fuzzing campaign pending for 1.0.',
       bench_title: 'Actual numbers from <code class="font-mono text-2xl">nxc benchmark</code> (3 repetitions)',
-      dl_title: "Release v0.9.0 RC artifacts & SHA-256 checksums"
+      dl_title: "Release v0.9.1 RC artifacts & SHA-256 checksums"
     },
     id: {
       nav_overview: "Ringkasan", nav_features: "Fitur", nav_bench: "Benchmark", nav_downloads: "Unduhan", nav_docs: "Dokumentasi",
@@ -540,7 +540,7 @@ docker run -d -p 127.0.0.1:8080:8080 -e NXC_SERVICE_TOKEN="replace-with-secret" 
       p3_desc: 'Batas dicek sebelum alokasi memori untuk menolak decompression bomb. Batas keras ukuran chunk, total output, worker, dan koneksi (<code class="font-mono text-xs">503</code>).',
       p4_desc: 'Blokir traversal/symlink, sandbox <code class="font-mono text-xs">--allow-dir</code> CLI, Bearer auth dengan throttling IP (<code class="font-mono text-xs">429</code>), dan <code class="font-mono text-xs">NXC_AUDIT_LOG</code> JSONL. Kampanye fuzzing berkelanjutan menyusul untuk 1.0.',
       bench_title: 'Angka aktual dari <code class="font-mono text-2xl">nxc benchmark</code> (3 repetisi)',
-      dl_title: "Artefak rilis v0.9.0 RC & checksum SHA-256"
+      dl_title: "Artefak rilis v0.9.1 RC & checksum SHA-256"
     }
   };
   const langBtn = document.getElementById("langBtn");

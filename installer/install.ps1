@@ -59,8 +59,8 @@ foreach ($dir in @($startMenu, [Environment]::GetFolderPath("Desktop"))) {
 # Add Programs & Features uninstall entry.
 $uninstKey = "HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\NexaCompress"
 $uninstCmd = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$InstallDir\uninstall.ps1`""
-& reg add $uninstKey /v "DisplayName" /t REG_SZ /d "NexaCompress 0.9.0" /f | Out-Null
-& reg add $uninstKey /v "DisplayVersion" /t REG_SZ /d "0.9.0" /f | Out-Null
+& reg add $uninstKey /v "DisplayName" /t REG_SZ /d "NexaCompress 0.9.1" /f | Out-Null
+& reg add $uninstKey /v "DisplayVersion" /t REG_SZ /d "0.9.1" /f | Out-Null
 & reg add $uninstKey /v "Publisher" /t REG_SZ /d "NexaCompress Authors" /f | Out-Null
 & reg add $uninstKey /v "UninstallString" /t REG_SZ /d $uninstCmd /f | Out-Null
 & reg add $uninstKey /v "DisplayIcon" /t REG_SZ /d $GuiExe /f | Out-Null

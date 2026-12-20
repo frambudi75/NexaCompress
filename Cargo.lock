@@ -1907,7 +1907,7 @@ dependencies = [
 
 [[package]]
 name = "nexacompress"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "crc32c",
  "nxc-codec",
@@ -1967,7 +1967,7 @@ dependencies = [
 
 [[package]]
 name = "nxc-bench"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "blake3",
  "nexacompress",
@@ -1975,7 +1975,7 @@ dependencies = [
 
 [[package]]
 name = "nxc-cli"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "nexacompress",
  "nxc-bench",
@@ -1983,18 +1983,18 @@ dependencies = [
 
 [[package]]
 name = "nxc-codec"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "nxc-core",
 ]
 
 [[package]]
 name = "nxc-core"
-version = "0.9.0"
+version = "0.9.1"
 
 [[package]]
 name = "nxc-format"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "blake3",
  "crc32c",
@@ -2003,7 +2003,7 @@ dependencies = [
 
 [[package]]
 name = "nxc-gui"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "eframe",
  "nexacompress",
@@ -2013,7 +2013,7 @@ dependencies = [
 
 [[package]]
 name = "nxc-service"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "getrandom 0.3.4",
  "nexacompress",
@@ -2021,7 +2021,7 @@ dependencies = [
 
 [[package]]
 name = "nxc-setup"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "eframe",
 ]

@@ -6,7 +6,7 @@ CPU, memory, and I/O use inside hard limits, and treats every input as
 untrusted.
 
 > [!NOTE]
-> Current workspace version is `0.9.0` (release candidate). The NXC v1
+> Current workspace version is `0.9.1` (release candidate). The NXC v1
 > format (`format_major = 1`) is **provisional and not frozen** until
 > the `cargo-fuzz` campaign and external baseline benchmarks pass.
 

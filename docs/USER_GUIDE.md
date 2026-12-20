@@ -1,6 +1,6 @@
 # Panduan Lengkap NexaCompress (Windows & Linux)
 
-Panduan penggunaan **NexaCompress** (`nxc`, `nxc-gui`, `nxc-service`, dan installer Windows) berdasarkan implementasi saat ini (`v0.9.0`).
+Panduan penggunaan **NexaCompress** (`nxc`, `nxc-gui`, `nxc-service`, dan installer Windows) berdasarkan implementasi saat ini (`v0.9.1`).
 
 ---
 

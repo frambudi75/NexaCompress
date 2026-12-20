@@ -2,7 +2,7 @@
 Unicode true
 
 !define APP_NAME "NexaCompress"
-!define APP_VERSION "0.9.0"
+!define APP_VERSION "0.9.1"
 !define APP_PUBLISHER "NexaCompress Authors"
 !define APP_URL "https://github.com/frambudi75/NexaCompress"
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\NexaCompress"
