@@ -181,6 +181,7 @@ nxc benchmark sample.bin
 | `NXC_SERVICE_TOKEN` | Ya | *(kosong)* | Token autentikasi Bearer |
 | `NXC_BIND_ADDR` | Tidak | `127.0.0.1:8080` | Alamat & port bind |
 | `NXC_WORK_DIR` | Tidak | `<temp>/nxc-service` | Direktori kerja sementara |
+| `NXC_AUDIT_LOG` | Tidak | *(nonaktif)* | Path file audit log keamanan (JSONL) |
 
 **Windows (PowerShell):**
 ```powershell

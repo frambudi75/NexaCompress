@@ -19,8 +19,8 @@ untrusted.
 | `Huffman` (5), `NXC-LZ + Huffman` (3), `NXC-LZ + rANS` (4) | Implemented | Canonical 15-bit Huffman and 32-bit rANS |
 | `Delta`, `ByteShuffle`, `BitShuffle` | Implemented | Length-preserving reversible transforms |
 | Streaming pipeline & resource limits | Implemented | `plan_pipeline()`, bounded `sync_channel` queues, `CancelToken` |
-| `nxc` CLI & `nxc-service` HTTP API | Implemented | Shared `nexacompress` engine; Docker image verified on Linux |
-| `nxc-gui` desktop app | Experimental | Optional Windows/Linux GUI (`eframe`) |
+| `nxc` CLI & `nxc-service` HTTP API | Implemented | Shared `nexacompress` engine; NexaGuard (`NG-01`–`NG-12`), Docker verified |
+| `nxc-gui` & Windows NSIS installer | Experimental | `eframe` GUI with Archive Preview, `nxc-setup`, and `NexaCompress.nsi` |
 | Sealed (AEAD) mode & solid mode | Planned | Scheduled after `1.0.0` |
 
 ## Media Preservation Policy
@@ -41,8 +41,8 @@ cargo build --release --bin nxc --bin nxc-service
 ## CLI Usage
 
 ```bash
-nxc compress input.bin -o output.nxc [--profile fast|balanced|max] [--policy low|normal|high] [--index]
-nxc decompress output.nxc -o restored.bin
+nxc compress input.bin -o output.nxc [--profile fast|balanced|max] [--policy low|normal|high] [--index] [--force] [--allow-dir DIR]
+nxc decompress output.nxc -o restored.bin [--dir|--auto] [--force] [--allow-dir DIR]
 nxc info output.nxc
 nxc test output.nxc
 nxc benchmark input.bin
@@ -51,7 +51,7 @@ nxc benchmark input.bin
 ## HTTP Service
 
 ```bash
-NXC_SERVICE_TOKEN="replace-with-secret" NXC_BIND_ADDR="127.0.0.1:8080" nxc-service
+NXC_SERVICE_TOKEN="replace-with-secret" NXC_BIND_ADDR="127.0.0.1:8080" NXC_AUDIT_LOG="/var/log/nxc-audit.jsonl" nxc-service
 ```
 
 Or via Docker (`docker/Dockerfile`). Expose over the network behind a TLS
@@ -66,7 +66,9 @@ reverse proxy.
 | [Format specification](docs/FORMAT_SPEC.md) | NXC v1 binary layout, identifiers, integrity, limits |
 | [Integration design](docs/INTEGRATION_DESIGN.md) | Library API and HTTP service contract |
 | [Resource-aware architecture](docs/RESOURCE_AWARE_ARCHITECTURE.md) | Bounded pipeline, memory accounting, policies |
-| [Security model](docs/SECURITY_MODEL.md) | Threat model, decoder safety, atomic writes, planned sealed mode |
+| [Security model](docs/SECURITY_MODEL.md) | Threat model, NexaGuard (`NG-01`–`NG-12`), decoder safety, atomic writes |
+| [Responsible use policy](docs/RESPONSIBLE_USE_POLICY.md) | Anti-abuse rules, source protection, and operational transparency |
+| [User guide](docs/USER_GUIDE.md) | Windows/Linux/Docker install, CLI flags, GUI, and service usage |
 | [Security policy](SECURITY.md) | Vulnerability reporting and supported versions |
 | [Roadmap](docs/ROADMAP.md) | Phases, acceptance criteria, release gates |
 

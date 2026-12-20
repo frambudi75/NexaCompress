@@ -9,8 +9,14 @@
 - Adaptive `fast`, `balanced`, and `max` profiles with automatic `RAW` fallback.
 - Bounded parallel chunk pipeline, memory budget planning, cooperative
   cancellation (`CancelToken`), progress reporting, and optional seekable `INDEX`.
-- `nxc` CLI (`compress`, `decompress`, `info`, `test`, `benchmark`).
+- `nxc` CLI (`compress`, `decompress`, `info`, `test`, `benchmark`), including
+  folder compression/extraction (`--dir`, `--auto`), overwrite guard (`--force`),
+  and directory boundary sandboxing (`--allow-dir`).
 - `nxc-service` HTTP/1.1 API with Bearer auth, bounded headers/connections,
+  per-IP auth-failure throttling (`429`), JSONL security audit log (`NXC_AUDIT_LOG`),
   job TTL cleanup, and `Dockerfile`.
-- Optional `nxc-gui` desktop app, `nxc-bench` harness, `cargo-fuzz` targets,
-  and `SECURITY.md`.
+- Windows desktop GUI (`nxc-gui`) with WinRAR-style Archive Preview and silent
+  Explorer right-click submenu, plus NSIS installer (`installer/NexaCompress.nsi`).
+- Security & user docs: `docs/RESPONSIBLE_USE_POLICY.md`, NexaGuard (`NG-01`–`NG-12`)
+  in `docs/SECURITY_MODEL.md`, `docs/USER_GUIDE.md` / `USER_GUIDE.pdf`, `nxc-bench`,
+  `cargo-fuzz` targets, and `SECURITY.md`.

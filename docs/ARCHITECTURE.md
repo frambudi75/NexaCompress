@@ -102,7 +102,8 @@ has proven necessary.
 | `nxc-cli` | `nxc` command-line tool | P1 |
 | `nxc-bench` | Reproducible benchmark harness | P5 (Implemented) |
 | `nxc-service` | HTTP service | P6 (Implemented) |
-| `nxc-gui` | Optional desktop GUI (`eframe`) | Optional (Experimental) |
+| `nxc-gui` | Optional desktop GUI (`eframe`) with Archive Preview | Optional (Experimental) |
+| `nxc-setup` | Optional standalone Windows GUI installer | Optional (Experimental) |
 | `fuzz/` | `cargo-fuzz` targets (not a published crate) | P7 (Targets ready) |
 
 ```text
@@ -118,6 +119,9 @@ NexaCompress/
 │   ├── FORMAT_SPEC.md
 │   ├── INTEGRATION_DESIGN.md
 │   ├── RESOURCE_AWARE_ARCHITECTURE.md
+│   ├── RESPONSIBLE_USE_POLICY.md
+│   ├── SECURITY_MODEL.md
+│   ├── USER_GUIDE.md
 │   ├── SECURITY_MODEL.md
 │   └── ROADMAP.md
 ├── crates/
