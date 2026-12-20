@@ -1,462 +1,30 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="light">
+<html lang="id" class="scroll-smooth">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NexaCompress — Engine Kompresi Lossless Native</title>
-<style>
-  :root {
-    --bg: #f6f6f4;
-    --surface: #ffffff;
-    --surface-soft: #efefe9;
-    --border: rgba(24, 24, 27, 0.1);
-    --text: #141416;
-    --muted: #57575f;
-    --accent: #0f6cbd;
-    --accent-soft: rgba(15, 108, 189, 0.1);
-    --accent-hover: #0b579a;
-    --code-bg: #121215;
-    --code-surface: #1b1b20;
-    --code-text: #f4f4f5;
-    --shadow-lg: 0 24px 48px -14px rgba(18, 18, 21, 0.14), 0 4px 12px -2px rgba(18, 18, 21, 0.06);
-  }
-  [data-theme="dark"] {
-    --bg: #101012;
-    --surface: #18181c;
-    --surface-soft: #222228;
-    --border: rgba(255, 255, 255, 0.1);
-    --text: #f4f4f5;
-    --muted: #a1a1aa;
-    --accent: #3b96e8;
-    --accent-soft: rgba(59, 150, 232, 0.14);
-    --accent-hover: #217cd0;
-    --code-bg: #09090b;
-    --code-surface: #141418;
-    --code-text: #f4f4f5;
-    --shadow-lg: 0 24px 48px -14px rgba(0, 0, 0, 0.55);
-  }
-  * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-    font-size: 16px;
-    line-height: 1.6;
-    overflow-x: clip;
-    -webkit-font-smoothing: antialiased;
-  }
-  a { color: var(--accent); text-decoration: none; transition: color 160ms ease; }
-  a:hover { text-decoration: underline; }
-  .wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 24px; }
-
-  @keyframes fadeUp {
-    from { opacity: 0; transform: translateY(14px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-  .reveal {
-    opacity: 0;
-    transform: translateY(14px);
-    transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1), transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .reveal.in { opacity: 1; transform: translateY(0); }
-
-  /* Sticky glass nav (single glass surface) */
-  header {
-    position: sticky;
-    top: 0;
-    z-index: 20;
-    border-bottom: 1px solid var(--border);
-    background: color-mix(in srgb, var(--bg) 82%, transparent);
-    backdrop-filter: blur(12px);
-  }
-  .nav {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px 16px;
-    min-height: 64px;
-    padding: 8px 0;
-  }
-  .brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    color: var(--text);
-    font-weight: 700;
-    font-size: 17px;
-    letter-spacing: -0.02em;
-  }
-  .brand:hover { text-decoration: none; }
-  .brand svg * { transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1); }
-  .brand:hover .chev-l { transform: translateX(2px); }
-  .brand:hover .chev-r { transform: translateX(-2px); }
-  .brand:hover .plate-t { transform: translateY(1px); }
-  .brand:hover .plate-b { transform: translateY(-1px); }
-  .ver {
-    font-family: Consolas, monospace;
-    font-size: 11.5px;
-    font-weight: 600;
-    color: var(--accent);
-    background: var(--accent-soft);
-    padding: 2px 8px;
-    border-radius: 999px;
-  }
-  .nav-actions { display: flex; align-items: center; gap: 18px; font-size: 14px; font-weight: 500; }
-  .nav-actions a { color: var(--muted); transition: color 150ms ease; }
-  .nav-actions a:hover { color: var(--text); text-decoration: none; }
-  .btn-ghost {
-    background: var(--surface);
-    color: var(--text);
-    border: 1px solid var(--border);
-    padding: 7px 13px;
-    border-radius: 8px;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: border-color 160ms ease, transform 140ms ease;
-  }
-  .btn-ghost:hover { border-color: var(--accent); transform: translateY(-1px); }
-  .btn-ghost:active { transform: translateY(0); }
-
-  /* Hero */
-  .hero {
-    padding: 72px 0 64px;
-    display: grid;
-    grid-template-columns: 1.05fr 0.95fr;
-    gap: 48px;
-    align-items: center;
-  }
-  .hero > *, .panel > *, .split > * { min-width: 0; }
-  .hero > div:first-child { animation: fadeUp 380ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-  .hero .terminal { animation: fadeUp 440ms cubic-bezier(0.22, 1, 0.36, 1) 70ms both; }
-
-  .status-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--muted);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    padding: 5px 12px;
-    border-radius: 999px;
-    margin-bottom: 18px;
-  }
-  .dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #16a34a;
-  }
-  h1 {
-    font-size: clamp(32px, 4.6vw, 50px);
-    line-height: 1.08;
-    margin: 0 0 18px;
-    letter-spacing: -0.035em;
-    font-weight: 750;
-  }
-  .lead {
-    color: var(--muted);
-    font-size: 17.5px;
-    margin: 0 0 28px;
-    max-width: 50ch;
-    line-height: 1.58;
-  }
-  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-  .btn-primary {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    background: var(--accent);
-    color: #ffffff;
-    padding: 12px 20px;
-    border-radius: 8px;
-    font-weight: 600;
-    font-size: 15px;
-    transition: background-color 160ms ease, transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .btn-primary:hover { background: var(--accent-hover); text-decoration: none; transform: translateY(-2px); }
-  .btn-primary:active { transform: translateY(0); }
-  .btn-secondary {
-    display: inline-flex;
-    align-items: center;
-    background: var(--surface);
-    color: var(--text);
-    border: 1px solid var(--border);
-    padding: 11px 18px;
-    border-radius: 8px;
-    font-weight: 600;
-    font-size: 15px;
-    transition: border-color 160ms ease, transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .btn-secondary:hover { border-color: var(--accent); text-decoration: none; transform: translateY(-2px); }
-  .btn-secondary:active { transform: translateY(0); }
-  .hero-facts {
-    margin-top: 24px;
-    padding-top: 18px;
-    border-top: 1px solid var(--border);
-    display: flex;
-    flex-wrap: wrap;
-    gap: 18px;
-    font-size: 13px;
-    color: var(--muted);
-  }
-  .hero-facts strong { color: var(--text); font-weight: 600; }
-
-  /* Elevated interactive terminal */
-  .terminal {
-    background: var(--code-bg);
-    color: var(--code-text);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 14px;
-    box-shadow: var(--shadow-lg);
-    overflow: hidden;
-  }
-  .terminal-bar {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    padding: 11px 16px;
-    background: var(--code-surface);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    font-size: 12px;
-    color: #a1a1aa;
-  }
-  .win-dots { display: inline-flex; gap: 6px; align-items: center; }
-  .win-dots i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; background: #3f3f46; }
-  .prof-pills { display: inline-flex; gap: 4px; background: #09090b; padding: 3px; border-radius: 7px; }
-  .prof-btn {
-    background: transparent;
-    color: #a1a1aa;
-    border: none;
-    padding: 4px 10px;
-    border-radius: 5px;
-    font-size: 11.5px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 150ms ease, color 150ms ease;
-  }
-  .prof-btn.active { background: var(--accent); color: #ffffff; }
-  .terminal pre {
-    margin: 0;
-    padding: 18px;
-    font-family: Consolas, "Cascadia Mono", monospace;
-    font-size: 12.5px;
-    line-height: 1.62;
-    white-space: pre-wrap;
-    word-break: break-word;
-  }
-  .c-muted { color: #71717a; }
-  .c-ok { color: #4ade80; }
-  .c-cmd { color: #93c5fd; }
-
-  /* Platform switcher */
-  .section { padding: 64px 0; border-top: 1px solid var(--border); }
-  .section-head {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: flex-end;
-    gap: 16px;
-    margin-bottom: 26px;
-  }
-  .section-kicker {
-    font-size: 12.5px;
-    font-weight: 700;
-    color: var(--accent);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    margin-bottom: 6px;
-  }
-  h2 { font-size: clamp(24px, 3vw, 30px); margin: 0; letter-spacing: -0.025em; line-height: 1.2; }
-  .tabs {
-    display: inline-flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    background: var(--surface-soft);
-    padding: 4px;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-  }
-  .tab {
-    background: transparent;
-    color: var(--muted);
-    border: none;
-    padding: 8px 15px;
-    border-radius: 7px;
-    font-size: 13.5px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 160ms ease, color 160ms ease;
-  }
-  .tab:hover { color: var(--text); }
-  .tab[aria-selected="true"] {
-    background: var(--surface);
-    color: var(--text);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-  }
-  .panel {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 28px;
-    display: none;
-  }
-  .panel.active {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 28px;
-    align-items: center;
-    animation: fadeUp 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-  .panel h3 { margin: 0 0 10px; font-size: 19px; letter-spacing: -0.015em; }
-  .panel p { margin: 0 0 14px; color: var(--muted); font-size: 15px; }
-  .panel ul { margin: 0; padding-left: 18px; font-size: 14.5px; color: var(--text); }
-  .panel li { margin-bottom: 8px; }
-  .code-box {
-    position: relative;
-    background: var(--code-bg);
-    color: var(--code-text);
-    border-radius: 10px;
-    padding: 18px 16px;
-    font-family: Consolas, "Cascadia Mono", monospace;
-    font-size: 12.5px;
-    line-height: 1.55;
-    overflow-x: auto;
-  }
-  .code-box pre { margin: 0; white-space: pre-wrap; word-break: break-word; padding-right: 54px; }
-  .copy-btn {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    background: #27272a;
-    color: #f4f4f5;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 6px;
-    padding: 4px 10px;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: border-color 150ms ease, color 150ms ease, transform 120ms ease;
-  }
-  .copy-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
-  .copy-btn.copied { border-color: #4ade80; color: #4ade80; }
-
-  /* Architecture & NexaGuard */
-  .split {
-    display: grid;
-    grid-template-columns: 0.92fr 1.08fr;
-    gap: 44px;
-    align-items: start;
-  }
-  .pillar {
-    padding: 16px 0;
-    border-bottom: 1px solid var(--border);
-  }
-  .pillar:last-child { border-bottom: none; }
-  .pillar strong { display: block; font-size: 15.5px; margin-bottom: 4px; }
-  .pillar span { color: var(--muted); font-size: 14.5px; display: block; }
-
-  .guard-list {
-    display: grid;
-    gap: 8px;
-  }
-  .guard-item {
-    display: grid;
-    grid-template-columns: 74px 1fr;
-    gap: 14px;
-    align-items: start;
-    padding: 13px 16px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    transition: border-color 160ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .guard-item:hover {
-    border-color: var(--accent);
-    transform: translateX(3px);
-  }
-  .guard-id {
-    font-family: Consolas, monospace;
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--accent);
-    background: var(--accent-soft);
-    padding: 3px 8px;
-    border-radius: 6px;
-    text-align: center;
-  }
-  .guard-item strong { display: block; font-size: 14.5px; margin-bottom: 2px; }
-  .guard-item span { font-size: 13.5px; color: var(--muted); }
-
-  /* Dark contrast release band */
-  .cta-band {
-    margin: 20px 0 56px;
-    padding: 40px 36px;
-    border-radius: 16px;
-    background: #141418;
-    color: #f4f4f5;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 24px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-  }
-  .cta-band h2 { color: #ffffff; margin-bottom: 6px; }
-  .cta-band p { margin: 0; color: #a1a1aa; font-size: 15px; max-width: 52ch; }
-  .cta-band .btn-secondary {
-    background: #27272a;
-    color: #f4f4f5;
-    border-color: rgba(255, 255, 255, 0.16);
-  }
-
-  /* Footer */
-  footer {
-    border-top: 1px solid var(--border);
-    padding: 26px 0;
-    font-size: 13.5px;
-    color: var(--muted);
-  }
-  .foot {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .foot-links { display: flex; flex-wrap: wrap; gap: 18px; }
-  .foot-links a { color: var(--muted); }
-  .foot-links a:hover { color: var(--text); }
-
-  @media (max-width: 860px) {
-    .hero, .panel.active, .split { grid-template-columns: 1fr; }
-    .hero { padding: 44px 0 40px; gap: 28px; }
-    .cta-band { padding: 28px 22px; }
-  }
-  @media (max-width: 520px) {
-    .wrap { padding: 0 16px; }
-    .lead { font-size: 15.5px; }
-    .cta-row a { flex: 1 1 auto; justify-content: center; }
-    .terminal pre, .code-box { font-size: 11.5px; }
-    .guard-item { grid-template-columns: 1fr; gap: 6px; }
-    .guard-id { justify-self: start; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
-    .reveal { opacity: 1; transform: none; }
-  }
-</style>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        colors: {
+          canvas: { light: '#f6f6f4', dark: '#101012' },
+          brand: { DEFAULT: '#0f6cbd', hover: '#0b579a', light: '#3b96e8' }
+        }
+      }
+    }
+  };
+</script>
+<link rel="stylesheet" href="styles.css">
 </head>
-<body>
-<header>
-  <div class="wrap nav">
-    <a class="brand" href="#">
+<body class="bg-canvas-light text-zinc-900 dark:bg-canvas-dark dark:text-zinc-100 antialiased overflow-x-clip">
+
+<header class="sticky top-0 z-20 border-b border-zinc-900/10 dark:border-white/10 bg-canvas-light/85 dark:bg-canvas-dark/85 backdrop-blur-md">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 min-h-16 py-2 flex flex-wrap items-center justify-between gap-3">
+    <a class="brand inline-flex items-center gap-2.5 font-bold text-[17px] tracking-tight text-zinc-900 dark:text-zinc-100" href="#">
       <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true">
         <rect x="3" y="3" width="58" height="58" rx="14" fill="#18181b" stroke="#3f3f46" stroke-width="2"/>
         <rect x="14" y="15" width="36" height="9" fill="#f4f4f5" class="plate-t"/>
@@ -466,87 +34,98 @@
         <polygon points="56,26 49,32 56,38" fill="#f4f4f5" class="chev-r"/>
       </svg>
       <span>NexaCompress</span>
-      <span class="ver">v0.9.0</span>
+      <span class="font-mono text-[11.5px] font-semibold text-brand dark:text-brand-light bg-brand/10 px-2 py-0.5 rounded-full">v0.9.0</span>
     </a>
-    <div class="nav-actions">
-      <a href="#platform">Instalasi</a>
-      <a href="#nexaguard">NexaGuard</a>
-      <a href="../docs/USER_GUIDE.md">Docs</a>
-      <a href="https://github.com/frambudi75/NexaCompress" target="_blank" rel="noopener">GitHub</a>
-      <button class="btn-ghost" id="themeBtn" type="button">Dark</button>
-    </div>
+    <nav class="flex flex-wrap items-center gap-4 sm:gap-5 text-sm font-medium">
+      <a href="#platform" class="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">Instalasi</a>
+      <a href="#nexaguard" class="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">NexaGuard</a>
+      <a href="../docs/USER_GUIDE.md" class="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">Docs</a>
+      <a href="https://github.com/frambudi75/NexaCompress" target="_blank" rel="noopener" class="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">GitHub</a>
+      <button id="themeBtn" type="button" class="px-3 py-1.5 rounded-lg border border-zinc-900/10 dark:border-white/10 bg-white dark:bg-zinc-900 text-xs font-semibold hover:border-brand transition-all active:translate-y-px">Dark</button>
+    </nav>
   </div>
 </header>
 
-<main class="wrap">
-  <section class="hero">
-    <div>
-      <div class="status-chip"><span class="dot"></span>Native Rust Engine &middot; Apache 2.0</div>
-      <h1>Kompresi lossless yang hemat resource dan menjaga keutuhan data.</h1>
-      <p class="lead">
-        Format kontainer <code>.nxc</code>, codec native (NXC-LZ, Huffman, rANS), dan lapisan keamanan
-        <strong>NexaGuard</strong> dalam satu engine untuk Windows, Linux, dan Docker.
-      </p>
-      <div class="cta-row">
-        <a class="btn-primary" href="https://github.com/frambudi75/NexaCompress/releases" target="_blank" rel="noopener">Download Release</a>
-        <a class="btn-secondary" href="../docs/USER_GUIDE.pdf" target="_blank" rel="noopener">Panduan PDF</a>
-        <a class="btn-secondary" href="https://github.com/frambudi75/NexaCompress" target="_blank" rel="noopener">GitHub</a>
+<main class="max-w-6xl mx-auto px-4 sm:px-6">
+  <!-- Hero -->
+  <section class="py-12 sm:py-16 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+    <div class="hero-copy lg:col-span-6 min-w-0">
+      <div class="inline-flex items-center gap-2 text-xs font-semibold text-zinc-600 dark:text-zinc-400 bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 px-3 py-1 rounded-full mb-5">
+        <span class="w-2 h-2 rounded-full bg-green-600"></span>
+        Native Rust Engine &middot; Apache 2.0
       </div>
-      <div class="hero-facts">
-        <div><strong>Byte-exact</strong> tanpa re-encoding media</div>
-        <div><strong>Bounded RAM</strong> lewat batas chunk &amp; worker</div>
-        <div><strong>WinRAR-style</strong> preview di Windows</div>
+      <h1 class="text-3xl sm:text-5xl font-bold tracking-tight leading-[1.08] mb-5">
+        Kompresi lossless yang hemat resource dan menjaga keutuhan data.
+      </h1>
+      <p class="text-base sm:text-lg text-zinc-600 dark:text-zinc-400 mb-7 max-w-[50ch] leading-relaxed">
+        Format kontainer <code class="font-mono text-sm bg-zinc-200/70 dark:bg-zinc-800 px-1.5 py-0.5 rounded">.nxc</code>, codec native (NXC-LZ, Huffman, rANS), dan lapisan keamanan
+        <strong class="text-zinc-900 dark:text-zinc-100">NexaGuard</strong> dalam satu engine untuk Windows, Linux, dan Docker.
+      </p>
+      <div class="flex flex-wrap gap-3">
+        <a href="https://github.com/frambudi75/NexaCompress/releases" target="_blank" rel="noopener" class="flex-1 sm:flex-none inline-flex justify-center items-center px-5 py-3 rounded-lg bg-brand hover:bg-brand-hover text-white font-semibold text-[15px] transition-all hover:-translate-y-0.5 active:translate-y-0">Download Release</a>
+        <a href="../docs/USER_GUIDE.pdf" target="_blank" rel="noopener" class="flex-1 sm:flex-none inline-flex justify-center items-center px-4 py-3 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 hover:border-brand font-semibold text-[15px] transition-all hover:-translate-y-0.5 active:translate-y-0">Panduan PDF</a>
+        <a href="https://github.com/frambudi75/NexaCompress" target="_blank" rel="noopener" class="flex-1 sm:flex-none inline-flex justify-center items-center px-4 py-3 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 hover:border-brand font-semibold text-[15px] transition-all hover:-translate-y-0.5 active:translate-y-0">GitHub</a>
+      </div>
+      <div class="mt-6 pt-5 border-t border-zinc-900/10 dark:border-white/10 flex flex-wrap gap-x-6 gap-y-2 text-[13px] text-zinc-600 dark:text-zinc-400">
+        <div><strong class="text-zinc-900 dark:text-zinc-100">Byte-exact</strong> tanpa re-encoding media</div>
+        <div><strong class="text-zinc-900 dark:text-zinc-100">Bounded RAM</strong> batas chunk &amp; worker</div>
+        <div><strong class="text-zinc-900 dark:text-zinc-100">WinRAR-style</strong> preview di Windows</div>
       </div>
     </div>
 
-    <div class="terminal">
-      <div class="terminal-bar">
-        <span class="win-dots"><i></i><i></i><i></i></span>
-        <div class="prof-pills" role="group" aria-label="Pilih profil CLI">
-          <button class="prof-btn" type="button" data-prof="fast">Fast</button>
-          <button class="prof-btn active" type="button" data-prof="balanced">Balanced</button>
-          <button class="prof-btn" type="button" data-prof="max">Max</button>
+    <div class="hero-term lg:col-span-6 min-w-0 bg-[#121215] text-zinc-100 border border-white/10 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#1b1b20] border-b border-white/10">
+        <span class="inline-flex items-center gap-1.5">
+          <i class="w-2.5 h-2.5 rounded-full bg-zinc-700 inline-block"></i>
+          <i class="w-2.5 h-2.5 rounded-full bg-zinc-700 inline-block"></i>
+          <i class="w-2.5 h-2.5 rounded-full bg-zinc-700 inline-block"></i>
+        </span>
+        <div class="inline-flex gap-1 bg-[#09090b] p-1 rounded-lg" role="group" aria-label="Pilih profil CLI">
+          <button class="prof-btn px-2.5 py-1 rounded text-xs font-semibold text-zinc-400 hover:text-zinc-100 transition-colors" type="button" data-prof="fast">Fast</button>
+          <button class="prof-btn active px-2.5 py-1 rounded text-xs font-semibold bg-brand text-white transition-colors" type="button" data-prof="balanced">Balanced</button>
+          <button class="prof-btn px-2.5 py-1 rounded text-xs font-semibold text-zinc-400 hover:text-zinc-100 transition-colors" type="button" data-prof="max">Max</button>
         </div>
       </div>
-      <pre id="termOut"><span class="c-muted"># Kompres folder dengan profil balanced</span>
-<span class="c-cmd">$ nxc compress /srv/backup -o backup.nxc --profile balanced --policy normal</span>
+      <pre id="termOut" class="p-4 sm:p-5 font-mono text-xs leading-relaxed whitespace-pre-wrap break-words"><span class="text-zinc-500"># Kompres folder dengan profil balanced</span>
+<span class="text-sky-300">$ nxc compress /srv/backup -o backup.nxc --profile balanced --policy normal</span>
 compressed 124518400 -&gt; 46210944 bytes (119 chunks)
 
-<span class="c-muted"># Verifikasi CRC32C &amp; BLAKE3 sebelum restore</span>
-<span class="c-cmd">$ nxc test backup.nxc</span>
-<span class="c-ok">ok: 119 chunks, 124518400 uncompressed bytes verified</span>
+<span class="text-zinc-500"># Verifikasi CRC32C &amp; BLAKE3 sebelum restore</span>
+<span class="text-sky-300">$ nxc test backup.nxc</span>
+<span class="text-green-400">ok: 119 chunks, 124518400 uncompressed bytes verified</span>
 
-<span class="c-muted"># Ekstrak aman (tolak overwrite tanpa --force)</span>
-<span class="c-cmd">$ nxc decompress backup.nxc --auto --allow-dir /srv/restore</span></pre>
+<span class="text-zinc-500"># Ekstrak aman (tolak overwrite tanpa --force)</span>
+<span class="text-sky-300">$ nxc decompress backup.nxc --auto --allow-dir /srv/restore</span></pre>
     </div>
   </section>
 
-  <section class="section reveal" id="platform">
-    <div class="section-head">
+  <!-- Platform Switcher -->
+  <section class="reveal py-14 sm:py-16 border-t border-zinc-900/10 dark:border-white/10" id="platform">
+    <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
       <div>
-        <div class="section-kicker">Multi-Platform</div>
-        <h2>Satu engine untuk desktop maupun server</h2>
+        <div class="text-xs font-bold uppercase tracking-wider text-brand dark:text-brand-light mb-1.5">Multi-Platform</div>
+        <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">Satu engine untuk desktop maupun server</h2>
       </div>
-      <div class="tabs" role="tablist">
-        <button class="tab" type="button" role="tab" aria-selected="true" data-tab="win">Windows</button>
-        <button class="tab" type="button" role="tab" aria-selected="false" data-tab="linux">Linux Standalone</button>
-        <button class="tab" type="button" role="tab" aria-selected="false" data-tab="docker">Docker</button>
+      <div class="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-[#efefe9] dark:bg-zinc-800/80 border border-zinc-900/10 dark:border-white/10" role="tablist">
+        <button class="tab px-3.5 py-2 rounded-lg text-[13.5px] font-semibold bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-sm transition-all" type="button" role="tab" aria-selected="true" data-tab="win">Windows</button>
+        <button class="tab px-3.5 py-2 rounded-lg text-[13.5px] font-semibold text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-all" type="button" role="tab" aria-selected="false" data-tab="linux">Linux Standalone</button>
+        <button class="tab px-3.5 py-2 rounded-lg text-[13.5px] font-semibold text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-all" type="button" role="tab" aria-selected="false" data-tab="docker">Docker</button>
       </div>
     </div>
 
-    <div class="panel active" id="panel-win" role="tabpanel">
-      <div>
-        <h3>Installer NSIS + Klik Kanan + Archive Preview</h3>
-        <p>Pasang lewat <code>NexaCompress-Setup.exe</code> tanpa hak admin. Terintegrasi langsung dengan Windows Explorer dan GUI.</p>
-        <ul>
+    <div class="panel panel-anim grid grid-cols-1 lg:grid-cols-2 gap-7 items-center bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 rounded-xl p-6 sm:p-7" id="panel-win" role="tabpanel">
+      <div class="min-w-0">
+        <h3 class="text-lg font-bold mb-2">Installer NSIS + Klik Kanan + Archive Preview</h3>
+        <p class="text-sm sm:text-[15px] text-zinc-600 dark:text-zinc-400 mb-3">Pasang lewat <code class="font-mono text-xs bg-zinc-200/70 dark:bg-zinc-800 px-1.5 py-0.5 rounded">NexaCompress-Setup.exe</code> tanpa hak admin. Terintegrasi langsung dengan Windows Explorer dan GUI.</p>
+        <ul class="list-disc pl-5 space-y-1.5 text-sm">
           <li>Klik kanan file/folder &rarr; <strong>NexaCompress</strong> berjalan senyap tanpa jendela CMD.</li>
-          <li>Double-click file <code>.nxc</code> membuka <strong>Archive Preview</strong> untuk lihat isi, buka 1 file, atau ekstrak.</li>
-          <li>CLI <code>nxc</code> otomatis tersedia di PowerShell dan CMD.</li>
+          <li>Double-click file <code class="font-mono text-xs">.nxc</code> membuka <strong>Archive Preview</strong> untuk lihat isi, buka 1 file, atau ekstrak.</li>
+          <li>CLI <code class="font-mono text-xs">nxc</code> otomatis tersedia di PowerShell dan CMD.</li>
         </ul>
       </div>
-      <div class="code-box">
-        <button class="copy-btn" type="button" data-copy="nxc compress D:\data\project --profile balanced&#10;nxc decompress D:\data\project.nxc --auto">Salin</button>
-        <pre># Kompres otomatis ke project.nxc
+      <div class="relative min-w-0 bg-[#121215] text-zinc-100 rounded-xl p-4 sm:p-5 font-mono text-xs leading-relaxed">
+        <button class="copy-btn absolute top-2.5 right-2.5 px-2.5 py-1 rounded-md bg-zinc-800 border border-white/15 text-xs font-semibold text-zinc-100 hover:border-brand transition-colors" type="button" data-copy="nxc compress D:\data\project --profile balanced&#10;nxc decompress D:\data\project.nxc --auto">Salin</button>
+        <pre class="whitespace-pre-wrap break-words pr-12"># Kompres otomatis ke project.nxc
 nxc compress D:\data\project --profile balanced
 
 # Ekstrak ke folder asal
@@ -554,38 +133,38 @@ nxc decompress D:\data\project.nxc --auto</pre>
       </div>
     </div>
 
-    <div class="panel" id="panel-linux" role="tabpanel">
-      <div>
-        <h3>Binary Ringan untuk Server Linux</h3>
-        <p>Build langsung dari source atau pakai rilis <code>nxc-linux-x86_64.tar.gz</code> (hanya <code>nxc</code> dan <code>nxc-service</code>, tanpa library GUI).</p>
-        <ul>
-          <li>Cocok untuk backup database, log, dan folder server dengan <code>--policy low</code>.</li>
-          <li>Dukung <code>--allow-dir</code> untuk membatasi direktori kerja skrip backup.</li>
-          <li>HTTP Service (<code>nxc-service</code>) siap jalan dengan Bearer auth &amp; audit log JSONL.</li>
+    <div class="panel panel-anim hidden grid-cols-1 lg:grid-cols-2 gap-7 items-center bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 rounded-xl p-6 sm:p-7" id="panel-linux" role="tabpanel">
+      <div class="min-w-0">
+        <h3 class="text-lg font-bold mb-2">Binary Ringan untuk Server Linux</h3>
+        <p class="text-sm sm:text-[15px] text-zinc-600 dark:text-zinc-400 mb-3">Build dari source atau pakai rilis <code class="font-mono text-xs bg-zinc-200/70 dark:bg-zinc-800 px-1.5 py-0.5 rounded">nxc-linux-x86_64.tar.gz</code> (hanya <code class="font-mono text-xs">nxc</code> dan <code class="font-mono text-xs">nxc-service</code>, tanpa GUI).</p>
+        <ul class="list-disc pl-5 space-y-1.5 text-sm">
+          <li>Cocok untuk backup database, log, dan folder server dengan <code class="font-mono text-xs">--policy low</code>.</li>
+          <li>Dukung <code class="font-mono text-xs">--allow-dir</code> untuk membatasi direktori kerja skrip backup.</li>
+          <li>HTTP Service (<code class="font-mono text-xs">nxc-service</code>) siap jalan dengan Bearer auth &amp; audit log JSONL.</li>
         </ul>
       </div>
-      <div class="code-box">
-        <button class="copy-btn" type="button" data-copy="cargo build --release --bin nxc --bin nxc-service&#10;sudo install -m 755 target/release/nxc /usr/local/bin/nxc">Salin</button>
-        <pre>git clone https://github.com/frambudi75/NexaCompress.git
+      <div class="relative min-w-0 bg-[#121215] text-zinc-100 rounded-xl p-4 sm:p-5 font-mono text-xs leading-relaxed">
+        <button class="copy-btn absolute top-2.5 right-2.5 px-2.5 py-1 rounded-md bg-zinc-800 border border-white/15 text-xs font-semibold text-zinc-100 hover:border-brand transition-colors" type="button" data-copy="cargo build --release --bin nxc --bin nxc-service&#10;sudo install -m 755 target/release/nxc /usr/local/bin/nxc">Salin</button>
+        <pre class="whitespace-pre-wrap break-words pr-12">git clone https://github.com/frambudi75/NexaCompress.git
 cd NexaCompress
 cargo build --release --bin nxc --bin nxc-service
 sudo install -m 755 target/release/nxc /usr/local/bin/nxc</pre>
       </div>
     </div>
 
-    <div class="panel" id="panel-docker" role="tabpanel">
-      <div>
-        <h3>Kontainer Minimal Berbasis Debian Slim</h3>
-        <p>Multi-stage build di <code>docker/Dockerfile</code> menghasilkan image non-root dengan <code>nxc</code> dan <code>nxc-service</code>.</p>
-        <ul>
-          <li>Autentikasi wajib via <code>NXC_SERVICE_TOKEN</code> dengan cooldown gagal login per IP.</li>
-          <li>Batas payload, kuota job (<code>429</code>), dan batas koneksi (<code>503</code>) aktif default.</li>
-          <li>Audit log keamanan JSONL lewat <code>NXC_AUDIT_LOG</code>.</li>
+    <div class="panel panel-anim hidden grid-cols-1 lg:grid-cols-2 gap-7 items-center bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 rounded-xl p-6 sm:p-7" id="panel-docker" role="tabpanel">
+      <div class="min-w-0">
+        <h3 class="text-lg font-bold mb-2">Kontainer Minimal Berbasis Debian Slim</h3>
+        <p class="text-sm sm:text-[15px] text-zinc-600 dark:text-zinc-400 mb-3">Multi-stage build di <code class="font-mono text-xs bg-zinc-200/70 dark:bg-zinc-800 px-1.5 py-0.5 rounded">docker/Dockerfile</code> menghasilkan image non-root dengan <code class="font-mono text-xs">nxc</code> dan <code class="font-mono text-xs">nxc-service</code>.</p>
+        <ul class="list-disc pl-5 space-y-1.5 text-sm">
+          <li>Autentikasi wajib via <code class="font-mono text-xs">NXC_SERVICE_TOKEN</code> dengan cooldown gagal login per IP.</li>
+          <li>Batas payload, kuota job (<code class="font-mono text-xs">429</code>), dan batas koneksi (<code class="font-mono text-xs">503</code>) aktif default.</li>
+          <li>Audit log keamanan JSONL lewat <code class="font-mono text-xs">NXC_AUDIT_LOG</code>.</li>
         </ul>
       </div>
-      <div class="code-box">
-        <button class="copy-btn" type="button" data-copy="docker build -f docker/Dockerfile -t nexacompress:latest .&#10;docker run -d -p 8080:8080 -e NXC_SERVICE_TOKEN=&quot;rahasia&quot; -v /srv/data:/data nexacompress:latest">Salin</button>
-        <pre>docker build -f docker/Dockerfile -t nexacompress:latest .
+      <div class="relative min-w-0 bg-[#121215] text-zinc-100 rounded-xl p-4 sm:p-5 font-mono text-xs leading-relaxed">
+        <button class="copy-btn absolute top-2.5 right-2.5 px-2.5 py-1 rounded-md bg-zinc-800 border border-white/15 text-xs font-semibold text-zinc-100 hover:border-brand transition-colors" type="button" data-copy="docker build -f docker/Dockerfile -t nexacompress:latest .&#10;docker run -d -p 8080:8080 -e NXC_SERVICE_TOKEN=&quot;rahasia&quot; -v /srv/data:/data nexacompress:latest">Salin</button>
+        <pre class="whitespace-pre-wrap break-words pr-12">docker build -f docker/Dockerfile -t nexacompress:latest .
 docker run -d -p 8080:8080 \
   -e NXC_SERVICE_TOKEN="ganti-token-rahasia" \
   -v /srv/data:/data nexacompress:latest</pre>
@@ -593,93 +172,94 @@ docker run -d -p 8080:8080 \
     </div>
   </section>
 
-  <section class="section reveal" id="nexaguard">
-    <div class="split">
-      <div>
-        <div class="section-kicker">Security-by-Design</div>
-        <h2>NexaGuard melindungi data dari kerusakan dan penyalahgunaan</h2>
-        <p class="lead" style="font-size:15.5px;margin-top:10px;">
-          Aturan keamanan diterapkan langsung di core, decoder, CLI, dan HTTP service.
-        </p>
-        <div class="pillar">
-          <strong>Media Preservation</strong>
-          <span>JPEG, PNG, MP4, MKV, dan PDF tidak pernah di-re-encode. Chunk yang tidak mengecil disimpan sebagai <code>RAW</code>.</span>
-        </div>
-        <div class="pillar">
-          <strong>Atomic Write &amp; Failure Recovery</strong>
-          <span>Output ditulis ke file sementara unik, di-flush, lalu di-rename saat sukses. Sumber tidak pernah dihapus otomatis.</span>
-        </div>
-        <div class="pillar">
-          <strong>Zero-Unsafe Decoder</strong>
-          <span>Crate <code>nxc-core</code>, <code>nxc-format</code>, dan <code>nxc-codec</code> memakai <code>#![forbid(unsafe_code)]</code> dengan validasi ukuran sebelum alokasi.</span>
+  <!-- NexaGuard & Architecture -->
+  <section class="reveal py-14 sm:py-16 border-t border-zinc-900/10 dark:border-white/10" id="nexaguard">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+      <div class="lg:col-span-5 min-w-0">
+        <div class="text-xs font-bold uppercase tracking-wider text-brand dark:text-brand-light mb-1.5">Security-by-Design</div>
+        <h2 class="text-2xl sm:text-3xl font-bold tracking-tight mb-3">NexaGuard melindungi data dari kerusakan dan penyalahgunaan</h2>
+        <p class="text-[15px] text-zinc-600 dark:text-zinc-400 mb-5">Aturan keamanan diterapkan langsung di core, decoder, CLI, dan HTTP service.</p>
+        <div class="divide-y divide-zinc-900/10 dark:divide-white/10">
+          <div class="py-4">
+            <strong class="block text-[15px] mb-1">Media Preservation</strong>
+            <span class="text-sm text-zinc-600 dark:text-zinc-400">JPEG, PNG, MP4, MKV, dan PDF tidak pernah di-re-encode. Chunk yang tidak mengecil disimpan sebagai <code class="font-mono text-xs">RAW</code>.</span>
+          </div>
+          <div class="py-4">
+            <strong class="block text-[15px] mb-1">Atomic Write &amp; Failure Recovery</strong>
+            <span class="text-sm text-zinc-600 dark:text-zinc-400">Output ditulis ke file sementara unik, di-flush, lalu di-rename saat sukses. Sumber tidak pernah dihapus otomatis.</span>
+          </div>
+          <div class="py-4">
+            <strong class="block text-[15px] mb-1">Zero-Unsafe Decoder</strong>
+            <span class="text-sm text-zinc-600 dark:text-zinc-400">Crate <code class="font-mono text-xs">nxc-core</code>, <code class="font-mono text-xs">nxc-format</code>, dan <code class="font-mono text-xs">nxc-codec</code> memakai <code class="font-mono text-xs">#![forbid(unsafe_code)]</code> dengan validasi ukuran sebelum alokasi.</span>
+          </div>
         </div>
       </div>
 
-      <div class="guard-list">
-        <div class="guard-item">
-          <div class="guard-id">NG-01</div>
-          <div><strong>Source Protection</strong><span>File sumber dibaca read-only dan tidak pernah dihapus otomatis.</span></div>
+      <div class="lg:col-span-7 min-w-0 space-y-2.5">
+        <div class="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-4 p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 hover:border-brand transition-all hover:translate-x-1">
+          <span class="self-start shrink-0 w-[72px] text-center font-mono text-xs font-bold text-brand dark:text-brand-light bg-brand/10 py-1 rounded-md">NG-01</span>
+          <div><strong class="block text-sm">Source Protection</strong><span class="text-[13.5px] text-zinc-600 dark:text-zinc-400">File sumber dibaca read-only dan tidak pernah dihapus otomatis.</span></div>
         </div>
-        <div class="guard-item">
-          <div class="guard-id">NG-02</div>
-          <div><strong>No Silent Encryption</strong><span>Tidak ada enkripsi atau penguncian file tersembunyi.</span></div>
+        <div class="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-4 p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 hover:border-brand transition-all hover:translate-x-1">
+          <span class="self-start shrink-0 w-[72px] text-center font-mono text-xs font-bold text-brand dark:text-brand-light bg-brand/10 py-1 rounded-md">NG-02</span>
+          <div><strong class="block text-sm">No Silent Encryption</strong><span class="text-[13.5px] text-zinc-600 dark:text-zinc-400">Tidak ada enkripsi atau penguncian file tersembunyi.</span></div>
         </div>
-        <div class="guard-item">
-          <div class="guard-id">NG-03</div>
-          <div><strong>Safe Output</strong><span><code>write_atomic</code> + menolak menimpa output yang ada tanpa <code>--force</code>.</span></div>
+        <div class="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-4 p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 hover:border-brand transition-all hover:translate-x-1">
+          <span class="self-start shrink-0 w-[72px] text-center font-mono text-xs font-bold text-brand dark:text-brand-light bg-brand/10 py-1 rounded-md">NG-03</span>
+          <div><strong class="block text-sm">Safe Output</strong><span class="text-[13.5px] text-zinc-600 dark:text-zinc-400"><code class="font-mono text-xs">write_atomic</code> + menolak menimpa output yang ada tanpa <code class="font-mono text-xs">--force</code>.</span></div>
         </div>
-        <div class="guard-item">
-          <div class="guard-id">NG-04</div>
-          <div><strong>Path Restriction</strong><span>Blokir traversal <code>../</code>, symlink, dan dukung batas <code>--allow-dir</code>.</span></div>
+        <div class="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-4 p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 hover:border-brand transition-all hover:translate-x-1">
+          <span class="self-start shrink-0 w-[72px] text-center font-mono text-xs font-bold text-brand dark:text-brand-light bg-brand/10 py-1 rounded-md">NG-04</span>
+          <div><strong class="block text-sm">Path Restriction</strong><span class="text-[13.5px] text-zinc-600 dark:text-zinc-400">Blokir traversal <code class="font-mono text-xs">../</code>, symlink, dan dukung batas <code class="font-mono text-xs">--allow-dir</code>.</span></div>
         </div>
-        <div class="guard-item">
-          <div class="guard-id">NG-06</div>
-          <div><strong>Integrity Verification</strong><span>CRC32C per record, mandatory <code>END</code>, dan digest BLAKE3.</span></div>
+        <div class="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-4 p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 hover:border-brand transition-all hover:translate-x-1">
+          <span class="self-start shrink-0 w-[72px] text-center font-mono text-xs font-bold text-brand dark:text-brand-light bg-brand/10 py-1 rounded-md">NG-06</span>
+          <div><strong class="block text-sm">Integrity Verification</strong><span class="text-[13.5px] text-zinc-600 dark:text-zinc-400">CRC32C per record, mandatory <code class="font-mono text-xs">END</code>, dan digest BLAKE3.</span></div>
         </div>
-        <div class="guard-item">
-          <div class="guard-id">NG-07</div>
-          <div><strong>Resource Limits</strong><span>Batas keras chunk, total output, RAM, dan jumlah worker.</span></div>
+        <div class="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-4 p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 hover:border-brand transition-all hover:translate-x-1">
+          <span class="self-start shrink-0 w-[72px] text-center font-mono text-xs font-bold text-brand dark:text-brand-light bg-brand/10 py-1 rounded-md">NG-07</span>
+          <div><strong class="block text-sm">Resource Limits</strong><span class="text-[13.5px] text-zinc-600 dark:text-zinc-400">Batas keras chunk, total output, RAM, dan jumlah worker.</span></div>
         </div>
-        <div class="guard-item">
-          <div class="guard-id">NG-08/09</div>
-          <div><strong>Abuse Detection &amp; Audit</strong><span>Throttling gagal auth per IP (<code>429</code>) + audit trail JSONL.</span></div>
+        <div class="flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-4 p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 hover:border-brand transition-all hover:translate-x-1">
+          <span class="self-start shrink-0 w-[72px] text-center font-mono text-xs font-bold text-brand dark:text-brand-light bg-brand/10 py-1 rounded-md">NG-08/09</span>
+          <div><strong class="block text-sm">Abuse Detection &amp; Audit</strong><span class="text-[13.5px] text-zinc-600 dark:text-zinc-400">Throttling gagal auth per IP (<code class="font-mono text-xs">429</code>) + audit trail JSONL.</span></div>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="cta-band reveal">
+  <!-- Release Band -->
+  <section class="reveal my-4 mb-14 p-7 sm:p-10 rounded-2xl bg-[#141418] text-zinc-100 border border-white/10 flex flex-wrap items-center justify-between gap-6">
     <div>
-      <h2>Siap dicoba di Windows atau server Linux</h2>
-      <p>Unduh installer Windows, arsip binary Linux, atau panduan lengkap dalam format PDF.</p>
+      <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-white mb-1.5">Siap dicoba di Windows atau server Linux</h2>
+      <p class="text-sm sm:text-[15px] text-zinc-400 max-w-[52ch]">Unduh installer Windows, arsip binary Linux, atau panduan lengkap dalam format PDF.</p>
     </div>
-    <div class="cta-row">
-      <a class="btn-primary" href="https://github.com/frambudi75/NexaCompress/releases" target="_blank" rel="noopener">Download v0.9.0</a>
-      <a class="btn-secondary" href="../docs/USER_GUIDE.pdf" target="_blank" rel="noopener">Panduan PDF</a>
+    <div class="flex flex-wrap gap-3">
+      <a href="https://github.com/frambudi75/NexaCompress/releases" target="_blank" rel="noopener" class="px-5 py-3 rounded-lg bg-brand hover:bg-brand-hover text-white font-semibold text-[15px] transition-all hover:-translate-y-0.5">Download v0.9.0</a>
+      <a href="../docs/USER_GUIDE.pdf" target="_blank" rel="noopener" class="px-4 py-3 rounded-lg bg-zinc-800 border border-white/15 hover:border-brand text-zinc-100 font-semibold text-[15px] transition-all hover:-translate-y-0.5">Panduan PDF</a>
     </div>
   </section>
 </main>
 
-<footer>
-  <div class="wrap foot">
+<footer class="border-t border-zinc-900/10 dark:border-white/10 py-7 text-sm text-zinc-600 dark:text-zinc-400">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-wrap justify-between gap-3">
     <div>NexaCompress &middot; Apache License 2.0</div>
-    <div class="foot-links">
-      <a href="../docs/USER_GUIDE.md">User Guide</a>
-      <a href="../docs/SECURITY_MODEL.md">Security Model</a>
-      <a href="../docs/RESPONSIBLE_USE_POLICY.md">Responsible Use Policy</a>
-      <a href="../docs/FORMAT_SPEC.md">Format Spec</a>
-      <a href="https://github.com/frambudi75/NexaCompress" target="_blank" rel="noopener">GitHub</a>
+    <div class="flex flex-wrap gap-5">
+      <a href="../docs/USER_GUIDE.md" class="hover:text-zinc-900 dark:hover:text-zinc-100">User Guide</a>
+      <a href="../docs/SECURITY_MODEL.md" class="hover:text-zinc-900 dark:hover:text-zinc-100">Security Model</a>
+      <a href="../docs/RESPONSIBLE_USE_POLICY.md" class="hover:text-zinc-900 dark:hover:text-zinc-100">Responsible Use Policy</a>
+      <a href="../docs/FORMAT_SPEC.md" class="hover:text-zinc-900 dark:hover:text-zinc-100">Format Spec</a>
+      <a href="https://github.com/frambudi75/NexaCompress" target="_blank" rel="noopener" class="hover:text-zinc-900 dark:hover:text-zinc-100">GitHub</a>
     </div>
   </div>
 </footer>
 
 <script>
-  const root = document.documentElement;
+  const htmlEl = document.documentElement;
   const themeBtn = document.getElementById("themeBtn");
   themeBtn.addEventListener("click", () => {
-    const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
-    root.setAttribute("data-theme", next);
-    themeBtn.textContent = next === "dark" ? "Light" : "Dark";
+    const isDark = htmlEl.classList.toggle("dark");
+    themeBtn.textContent = isDark ? "Light" : "Dark";
   });
 
   const profiles = {
@@ -703,24 +283,43 @@ docker run -d -p 8080:8080 \
   document.querySelectorAll("[data-prof]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const p = profiles[btn.getAttribute("data-prof")];
-      document.querySelectorAll("[data-prof]").forEach((b) => b.classList.toggle("active", b === btn));
+      document.querySelectorAll("[data-prof]").forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle("bg-brand", active);
+        b.classList.toggle("text-white", active);
+        b.classList.toggle("text-zinc-400", !active);
+      });
       termOut.innerHTML =
-        `<span class="c-muted">${p.note}</span>\n` +
-        `<span class="c-cmd">${p.cmd}</span>\n` +
+        `<span class="text-zinc-500">${p.note}</span>\n` +
+        `<span class="text-sky-300">${p.cmd}</span>\n` +
         `${p.out}\n\n` +
-        `<span class="c-muted"># Verifikasi CRC32C &amp; BLAKE3 sebelum restore</span>\n` +
-        `<span class="c-cmd">$ nxc test backup.nxc</span>\n` +
-        `<span class="c-ok">ok: 119 chunks, 124518400 uncompressed bytes verified</span>\n\n` +
-        `<span class="c-muted"># Ekstrak aman (tolak overwrite tanpa --force)</span>\n` +
-        `<span class="c-cmd">$ nxc decompress backup.nxc --auto --allow-dir /srv/restore</span>`;
+        `<span class="text-zinc-500"># Verifikasi CRC32C &amp; BLAKE3 sebelum restore</span>\n` +
+        `<span class="text-sky-300">$ nxc test backup.nxc</span>\n` +
+        `<span class="text-green-400">ok: 119 chunks, 124518400 uncompressed bytes verified</span>\n\n` +
+        `<span class="text-zinc-500"># Ekstrak aman (tolak overwrite tanpa --force)</span>\n` +
+        `<span class="text-sky-300">$ nxc decompress backup.nxc --auto --allow-dir /srv/restore</span>`;
     });
   });
 
   document.querySelectorAll("[data-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const id = btn.getAttribute("data-tab");
-      document.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-selected", String(b === btn)));
-      document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === "panel-" + id));
+      document.querySelectorAll("[data-tab]").forEach((b) => {
+        const active = b === btn;
+        b.setAttribute("aria-selected", String(active));
+        b.classList.toggle("bg-white", active);
+        b.classList.toggle("dark:bg-zinc-900", active);
+        b.classList.toggle("text-zinc-900", active);
+        b.classList.toggle("dark:text-zinc-100", active);
+        b.classList.toggle("shadow-sm", active);
+        b.classList.toggle("text-zinc-600", !active);
+        b.classList.toggle("dark:text-zinc-400", !active);
+      });
+      document.querySelectorAll(".panel").forEach((p) => {
+        const show = p.id === "panel-" + id;
+        p.classList.toggle("hidden", !show);
+        p.classList.toggle("grid", show);
+      });
     });
   });
 
@@ -729,10 +328,10 @@ docker run -d -p 8080:8080 \
       try {
         await navigator.clipboard.writeText(btn.getAttribute("data-copy"));
         btn.textContent = "Tersalin";
-        btn.classList.add("copied");
+        btn.classList.add("border-green-400", "text-green-400");
         setTimeout(() => {
           btn.textContent = "Salin";
-          btn.classList.remove("copied");
+          btn.classList.remove("border-green-400", "text-green-400");
         }, 1400);
       } catch (_) {}
     });
