@@ -3,12 +3,12 @@
 use std::collections::HashMap;
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader, Cursor, Read, Write};
-use std::net::{TcpListener, TcpStream};
+use std::net::{IpAddr, TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use nexacompress::{CancelToken, Compressor, Error, Limits, Profile};
 
@@ -31,6 +31,12 @@ pub struct ServiceConfig {
     pub max_connections: usize,
     /// Retention duration for completed/failed/cancelled job artifacts.
     pub job_ttl: Duration,
+    /// Consecutive failed auth attempts per IP before temporary `429` throttling.
+    pub max_auth_failures: usize,
+    /// Cooldown duration after `max_auth_failures` is reached.
+    pub auth_ban_duration: Duration,
+    /// Optional JSON-lines file path for security audit events.
+    pub audit_log_path: Option<PathBuf>,
     /// Worker limit per compression/decompression operation.
     pub limits: Limits,
 }
@@ -46,6 +52,9 @@ impl Default for ServiceConfig {
             max_jobs: 16,
             max_connections: 64,
             job_ttl: Duration::from_secs(900),
+            max_auth_failures: 5,
+            auth_ban_duration: Duration::from_secs(60),
+            audit_log_path: None,
             limits: Limits {
                 max_total_output: Some(64 * 1024 * 1024),
                 ..Limits::default()
@@ -96,6 +105,8 @@ struct Metrics {
 pub struct ServiceState {
     config: ServiceConfig,
     jobs: Mutex<HashMap<String, JobRecord>>,
+    auth_failures: Mutex<HashMap<IpAddr, (usize, Instant)>>,
+    audit_lock: Mutex<()>,
     active_connections: AtomicUsize,
     metrics: Metrics,
 }
@@ -105,9 +116,16 @@ impl ServiceState {
     pub fn new(mut config: ServiceConfig) -> std::io::Result<Arc<Self>> {
         config.limits.max_total_output = Some(config.max_decompressed_bytes);
         fs::create_dir_all(&config.work_dir)?;
+        if let Some(parent) = config.audit_log_path.as_deref().and_then(|p| p.parent()) {
+            if !parent.as_os_str().is_empty() {
+                fs::create_dir_all(parent)?;
+            }
+        }
         Ok(Arc::new(Self {
             config,
             jobs: Mutex::new(HashMap::new()),
+            auth_failures: Mutex::new(HashMap::new()),
+            audit_lock: Mutex::new(()),
             active_connections: AtomicUsize::new(0),
             metrics: Metrics::default(),
         }))
@@ -128,6 +146,7 @@ pub fn serve_listener(listener: TcpListener, state: Arc<ServiceState>) -> std::i
         if prev >= state.config.max_connections {
             state.active_connections.fetch_sub(1, Ordering::AcqRel);
             state.metrics.rejected_total.fetch_add(1, Ordering::Relaxed);
+            audit_event(&state, "server_busy", "listener", "max_connections");
             let _ = write_json(&mut stream, 503, r#"{"error":"server busy"}"#);
             continue;
         }
@@ -186,10 +205,28 @@ fn handle_connection(mut stream: TcpStream, state: &Arc<ServiceState>) -> std::i
         return write_json(&mut stream, 200, r#"{"status":"ok"}"#);
     }
 
+    let peer_ip = stream.peer_addr().ok().map(|a| a.ip());
+    let peer_label = peer_ip
+        .map(|ip| ip.to_string())
+        .unwrap_or_else(|| "unknown".to_string());
+
+    if is_auth_throttled(state, peer_ip) {
+        state.metrics.rejected_total.fetch_add(1, Ordering::Relaxed);
+        audit_event(state, "auth_throttled", &peer_label, path);
+        return write_json(
+            &mut stream,
+            429,
+            r#"{"error":"too many failed auth attempts"}"#,
+        );
+    }
+
     if !authorized(&state.config.auth_token, headers.get("authorization")) {
         state.metrics.rejected_total.fetch_add(1, Ordering::Relaxed);
+        record_auth_failure(state, peer_ip);
+        audit_event(state, "auth_failed", &peer_label, path);
         return write_json(&mut stream, 401, r#"{"error":"unauthorized"}"#);
     }
+    clear_auth_failures(state, peer_ip);
 
     if method == "GET" && path == "/api/v1/metrics" {
         prune_expired_jobs(state);
@@ -545,6 +582,59 @@ fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
         diff |= x ^ y;
     }
     diff == 0
+}
+
+fn is_auth_throttled(state: &ServiceState, peer_ip: Option<IpAddr>) -> bool {
+    let Some(ip) = peer_ip else { return false };
+    if state.config.max_auth_failures == 0 {
+        return false;
+    }
+    let now = Instant::now();
+    let mut map = state.auth_failures.lock().unwrap();
+    match map.get(&ip) {
+        Some(&(count, until)) if count >= state.config.max_auth_failures && now < until => true,
+        Some(&(count, until)) if count >= state.config.max_auth_failures && now >= until => {
+            map.remove(&ip);
+            false
+        }
+        _ => false,
+    }
+}
+
+fn record_auth_failure(state: &ServiceState, peer_ip: Option<IpAddr>) {
+    let Some(ip) = peer_ip else { return };
+    if state.config.max_auth_failures == 0 {
+        return;
+    }
+    let until = Instant::now() + state.config.auth_ban_duration;
+    let mut map = state.auth_failures.lock().unwrap();
+    let entry = map.entry(ip).or_insert((0, until));
+    entry.0 = entry.0.saturating_add(1);
+    entry.1 = until;
+}
+
+fn clear_auth_failures(state: &ServiceState, peer_ip: Option<IpAddr>) {
+    if let Some(ip) = peer_ip {
+        state.auth_failures.lock().unwrap().remove(&ip);
+    }
+}
+
+fn audit_event(state: &ServiceState, event: &str, peer: &str, detail: &str) {
+    let ts_ms = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0);
+    let line = format!(
+        "{{\"ts_epoch_ms\":{ts_ms},\"event\":\"{event}\",\"peer\":\"{}\",\"detail\":\"{}\"}}\n",
+        peer.replace('"', ""),
+        detail.replace('"', "")
+    );
+    if let Some(path) = &state.config.audit_log_path {
+        let _guard = state.audit_lock.lock().unwrap();
+        if let Ok(mut file) = fs::OpenOptions::new().create(true).append(true).open(path) {
+            let _ = file.write_all(line.as_bytes());
+        }
+    }
 }
 
 fn parse_profile_query(query: &str) -> Option<Profile> {

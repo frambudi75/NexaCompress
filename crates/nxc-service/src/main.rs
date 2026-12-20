@@ -15,10 +15,15 @@ fn main() -> ExitCode {
     let work_dir = std::env::var("NXC_WORK_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|_| std::env::temp_dir().join("nxc-service"));
+    let audit_log_path = std::env::var("NXC_AUDIT_LOG")
+        .ok()
+        .filter(|s| !s.is_empty())
+        .map(PathBuf::from);
 
     let config = ServiceConfig {
         auth_token,
         work_dir,
+        audit_log_path,
         ..ServiceConfig::default()
     };
 

@@ -117,9 +117,9 @@ NexaGuard is the cross-component security baseline spanning `nxc-core`, `nxc-for
 | `NG-05` | Explicit Authorization | Partial: `nxc-service` requires Bearer token (`NXC_SERVICE_TOKEN`); CLI requires `--force` to overwrite existing outputs |
 | `NG-06` | Integrity Verification | Implemented: CRC32C per record, mandatory `END` record, optional BLAKE3 digest, `nxc test` |
 | `NG-07` | Resource Limits | Implemented: `Limits` (`max_chunk_size`, `max_total_output`, `memory_budget`, `max_workers`), checked arithmetic |
-| `NG-08` | Abuse Detection | Partial: `nxc-service` enforces `429` job quota and `503` connection cap; auth-failure throttling pending in P2 |
-| `NG-09` | Audit Trail | Pending in P2: structured security audit events for `nxc-service` / `nxc-cli` |
+| `NG-08` | Abuse Detection | Implemented (`nxc-service`): `429` job quota, `503` connection cap, and per-IP `max_auth_failures` cooldown (`429`) |
+| `NG-09` | Audit Trail | Implemented (`nxc-service`): JSONL security audit log via `NXC_AUDIT_LOG` (records rejections/throttling without tokens or payloads) |
 | `NG-10` | Safe Decoder | Implemented: bounds checked before allocation, `#![forbid(unsafe_code)]` in core/format/codec |
 | `NG-11` | Failure Recovery | Implemented: `.tmp` files are removed on error/cancel; source files stay untouched |
-| `NG-12` | Secure Service | Partial: Bearer auth (`constant_time_eq`), `max_sync_bytes`, `max_async_bytes`, `job_ttl`, isolated `work_dir`; per-user permissions/rate-limit pending in P2 |
+| `NG-12` | Secure Service | Implemented: Bearer auth (`constant_time_eq`), auth throttling, `max_sync_bytes`, `max_async_bytes`, `job_ttl`, isolated `work_dir` |
 

@@ -235,3 +235,42 @@ fn malformed_decompress_returns_400_and_exhausted_jobs_return_429() {
 
     let _ = std::fs::remove_dir_all(&work_dir);
 }
+
+#[test]
+fn auth_failure_throttling_and_audit_log() {
+    let base = std::env::temp_dir().join("nxc_service_p2_audit");
+    let _ = std::fs::remove_dir_all(&base);
+    let audit_log = base.join("audit.jsonl");
+
+    let state = ServiceState::new(ServiceConfig {
+        auth_token: "super-secret-token".to_string(),
+        work_dir: base.join("work"),
+        max_auth_failures: 3,
+        auth_ban_duration: std::time::Duration::from_secs(30),
+        audit_log_path: Some(audit_log.clone()),
+        ..ServiceConfig::default()
+    })
+    .unwrap();
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = listener.local_addr().unwrap().to_string();
+    thread::spawn(move || {
+        let _ = serve_listener(listener, state);
+    });
+
+    for _ in 0..3 {
+        let (status, _) = http_request(&addr, "GET", "/api/v1/metrics", Some("wrong-token"), &[]);
+        assert_eq!(status, 401);
+    }
+
+    // 4th attempt from the same peer IP must be throttled with 429.
+    let (status, _) = http_request(&addr, "GET", "/api/v1/metrics", Some("wrong-token"), &[]);
+    assert_eq!(status, 429);
+
+    let log_text = std::fs::read_to_string(&audit_log).unwrap();
+    assert!(log_text.contains("\"event\":\"auth_failed\""));
+    assert!(log_text.contains("\"event\":\"auth_throttled\""));
+    assert!(!log_text.contains("super-secret-token"));
+    assert!(!log_text.contains("wrong-token"));
+
+    let _ = std::fs::remove_dir_all(&base);
+}
