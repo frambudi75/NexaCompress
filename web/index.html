@@ -39,7 +39,7 @@
         <polygon points="56,26 49,32 56,38" fill="#f4f4f5" class="chev-r"/>
       </svg>
       <span>NexaCompress</span>
-      <span class="font-mono text-[11px] font-semibold text-brand dark:text-brand-light bg-brand/10 px-2 py-0.5 rounded-full">v0.9.0 RC</span>
+      <span class="font-mono text-[11px] font-semibold text-brand dark:text-brand-light bg-brand/10 px-2.5 py-0.5 rounded-full">v0.9.0 RC &middot; NXC v1 Provisional</span>
     </a>
     <nav class="flex flex-wrap items-center gap-3.5 sm:gap-5 text-[13.5px] font-medium">
       <a href="#overview" data-i18n="nav_overview" class="text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors">Overview</a>
@@ -159,7 +159,7 @@ compressed 2238536 -&gt; 946482 bytes (3 chunks)
         </div>
         <div class="p-5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10">
           <h3 data-i18n="feat_2_title" class="text-base font-bold mb-1">Windows Explorer Integration &amp; Archive Preview</h3>
-          <p data-i18n-html="feat_2_desc" class="text-sm text-zinc-600 dark:text-zinc-400">Double-click <code class="font-mono text-xs">.nxc</code> to preview contents, or run compression directly from Windows Explorer without opening a terminal window.</p>
+          <p data-i18n-html="feat_2_desc" class="text-sm text-zinc-600 dark:text-zinc-400">Double-click <code class="font-mono text-xs">.nxc</code> to preview contents, or run compression directly from Windows Explorer without a visible terminal while surfacing errors and results.</p>
         </div>
       </div>
     </div>
@@ -500,7 +500,7 @@ docker run -d -p 127.0.0.1:8080:8080 -e NXC_SERVICE_TOKEN="replace-with-secret" 
       feat_1_title: "Bounded Streaming Pipeline",
       feat_1_desc: 'Enforced <code class="font-mono text-xs">--memory-limit</code>, <code class="font-mono text-xs">--workers</code>, and <code class="font-mono text-xs">low/normal/high</code> policies prevent OOM on large backups.',
       feat_2_title: "Windows Explorer Integration & Archive Preview",
-      feat_2_desc: 'Double-click <code class="font-mono text-xs">.nxc</code> to preview contents, or run compression directly from Windows Explorer without opening a terminal window.',
+      feat_2_desc: 'Double-click <code class="font-mono text-xs">.nxc</code> to preview contents, or run compression directly from Windows Explorer without a visible terminal while surfacing errors and results.',
       guard_title: "NexaGuard — Security Controls for Data Integrity and Safe Processing",
       guard_sub: "Security controls designed to preserve data integrity, bound resource consumption, and reduce operational misuse.",
       docker_note: 'Deployment &amp; security note: bind <code class="font-mono text-zinc-300">127.0.0.1:8080</code> behind a TLS reverse proxy, always set a strong <code class="font-mono text-zinc-300">NXC_SERVICE_TOKEN</code>, enable <code class="font-mono text-zinc-300">NXC_AUDIT_LOG</code>, and mount only the target backup directory (<code class="font-mono text-zinc-300">-v /srv/data:/data</code>). Container access still depends on host filesystem permissions and mount configuration. Developer build steps are in the <a href="https://github.com/frambudi75/NexaCompress#readme" target="_blank" rel="noopener" class="underline text-zinc-200">GitHub README</a>.',
@@ -526,7 +526,7 @@ docker run -d -p 127.0.0.1:8080:8080 -e NXC_SERVICE_TOKEN="replace-with-secret" 
       feat_1_title: "Pipeline Streaming Terbatas",
       feat_1_desc: 'Batas keras <code class="font-mono text-xs">--memory-limit</code>, <code class="font-mono text-xs">--workers</code>, dan kebijakan <code class="font-mono text-xs">low/normal/high</code> mencegah OOM saat backup besar.',
       feat_2_title: "Windows Explorer Integration & Archive Preview",
-      feat_2_desc: 'Klik 2x <code class="font-mono text-xs">.nxc</code> untuk lihat isi arsip, atau jalankan kompresi langsung dari Windows Explorer tanpa membuka jendela terminal.',
+      feat_2_desc: 'Klik 2x <code class="font-mono text-xs">.nxc</code> untuk lihat isi arsip, atau jalankan kompresi langsung dari Windows Explorer tanpa terminal yang terlihat dengan status error/hasil tetap ditampilkan.',
       guard_title: "NexaGuard — Kontrol Keamanan untuk Integritas Data & Proses Aman",
       guard_sub: "Lapisan kontrol keamanan NexaCompress yang dirancang untuk menjaga integritas data, membatasi penggunaan resource, dan mengurangi risiko penyalahgunaan proses.",
       docker_note: 'Catatan deploy &amp; keamanan: bind ke <code class="font-mono text-zinc-300">127.0.0.1:8080</code> di balik reverse proxy TLS, wajib set <code class="font-mono text-zinc-300">NXC_SERVICE_TOKEN</code> yang kuat, aktifkan <code class="font-mono text-zinc-300">NXC_AUDIT_LOG</code>, dan mount hanya direktori backup (<code class="font-mono text-zinc-300">-v /srv/data:/data</code>). Akses container tetap bergantung pada permission dan konfigurasi filesystem host. Panduan build developer ada di <a href="https://github.com/frambudi75/NexaCompress#readme" target="_blank" rel="noopener" class="underline text-zinc-200">README GitHub</a>.',
