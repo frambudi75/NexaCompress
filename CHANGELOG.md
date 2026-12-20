@@ -14,7 +14,12 @@
   and directory boundary sandboxing (`--allow-dir`).
 - `nxc-service` HTTP/1.1 API with Bearer auth, bounded headers/connections,
   per-IP auth-failure throttling (`429`), JSONL security audit log (`NXC_AUDIT_LOG`),
-  job TTL cleanup, and `Dockerfile`.
+  job TTL cleanup, and `Dockerfile`. Multi-user RBAC tokens (`NXC_SERVICE_TOKENS`),
+  per-user job isolation (`403`), and per-user job quota.
+- GUI shows a hint when output stays ≥ 90% of input (already-compressed media such
+  as JPG/MP4/ZIP), so a small gain is not mistaken for a failure.
+- Release assets ship with `SHA256SUMS.txt`; website adds Open Graph/Twitter
+  preview image (`web/og.png`).
 - Windows desktop GUI (`nxc-gui`) with WinRAR-style Archive Preview and silent
   Explorer right-click submenu, plus NSIS installer (`installer/NexaCompress.nsi`).
 - Security & user docs: `docs/RESPONSIBLE_USE_POLICY.md`, NexaGuard (`NG-01`–`NG-12`)
