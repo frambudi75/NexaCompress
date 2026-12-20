@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NexaCompress — Compression Engine. Built for Data Integrity.</title>
-<meta name="description" content="A native lossless compression engine built with Rust, designed for efficient storage, controlled resource usage, and reliable data restoration.">
+<meta name="description" content="A universal lossless compression engine built for efficient storage, controlled resource usage, and reliable, byte-exact data restoration.">
 <meta property="og:title" content="NexaCompress — Compression Engine. Built for Data Integrity.">
-<meta property="og:description" content="Native Rust lossless compression engine with NXC v1 container, NexaGuard security layer, CLI, HTTP Service, and Windows GUI.">
+<meta property="og:description" content="Universal lossless compression engine with NXC v1 container, NexaGuard security controls, CLI, HTTP Service, and Windows Desktop.">
 <meta property="og:type" content="website">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='3' y='3' width='58' height='58' rx='14' fill='%2318181b' stroke='%233f3f46' stroke-width='2'/%3E%3Crect x='14' y='15' width='36' height='9' fill='%23f4f4f5'/%3E%3Crect x='18' y='27' width='28' height='11' fill='%230f6cbd'/%3E%3Crect x='14' y='41' width='36' height='9' fill='%23d4d4d8'/%3E%3Cpolygon points='8,26 15,32 8,38' fill='%23f4f4f5'/%3E%3Cpolygon points='56,26 49,32 56,38' fill='%23f4f4f5'/%3E%3C/svg%3E">
 <script src="https://cdn.tailwindcss.com"></script>
@@ -62,7 +62,7 @@
       <div class="flex flex-wrap items-center gap-2 mb-5">
         <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-700 dark:text-zinc-300 bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10 px-3 py-1 rounded-full">
           <span class="w-2 h-2 rounded-full bg-green-600"></span>
-          v0.9.0 RC
+          Universal Lossless Compression Engine &middot; Apache 2.0
         </span>
         <span class="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-amber-700 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 px-3 py-1 rounded-full">
           NXC v1 &mdash; Provisional
@@ -72,7 +72,7 @@
         Compression Engine. Built for Data Integrity.
       </h1>
       <p data-i18n="hero_lead" class="text-base sm:text-lg text-zinc-600 dark:text-zinc-400 mb-7 max-w-[52ch] leading-relaxed">
-        A native lossless compression engine built with Rust, designed for efficient storage, controlled resource usage, and reliable data restoration.
+        A universal lossless compression engine for Windows, Linux, and Docker — engineered for storage efficiency, controlled resource usage, and byte-exact data restoration.
       </p>
       <div class="flex flex-wrap gap-3">
         <a data-i18n="cta_download" href="#downloads" class="flex-1 sm:flex-none inline-flex justify-center items-center px-5 py-3 rounded-lg bg-brand hover:bg-brand-hover text-white font-semibold text-[15px] transition-all hover:-translate-y-0.5 active:translate-y-0">Download NexaCompress</a>
@@ -127,7 +127,7 @@ compressed 2238536 -&gt; 946482 bytes (3 chunks)
         <div class="p-3 rounded-lg bg-zinc-100 dark:bg-zinc-800 border border-zinc-900/10 dark:border-white/10">NXC Core &amp; Format<span class="block font-sans font-normal text-zinc-500 dark:text-zinc-400 mt-0.5">nxc-core · nxc-format (v1)</span></div>
       </div>
       <div class="border-t border-dashed border-zinc-900/15 dark:border-white/15 pt-4 grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center text-xs font-semibold">
-        <div class="p-2.5 rounded-lg bg-[#f6f6f4] dark:bg-zinc-800/60">Rust Library</div>
+        <div class="p-2.5 rounded-lg bg-[#f6f6f4] dark:bg-zinc-800/60">Core Library</div>
         <div class="p-2.5 rounded-lg bg-[#f6f6f4] dark:bg-zinc-800/60">nxc CLI</div>
         <div class="p-2.5 rounded-lg bg-[#f6f6f4] dark:bg-zinc-800/60">HTTP Service</div>
         <div class="p-2.5 rounded-lg bg-[#f6f6f4] dark:bg-zinc-800/60">Docker Image</div>
@@ -158,7 +158,7 @@ compressed 2238536 -&gt; 946482 bytes (3 chunks)
           <p data-i18n-html="feat_1_desc" class="text-sm text-zinc-600 dark:text-zinc-400">Enforced <code class="font-mono text-xs">--memory-limit</code>, <code class="font-mono text-xs">--workers</code>, and <code class="font-mono text-xs">low/normal/high</code> policies prevent OOM on large backups.</p>
         </div>
         <div class="p-5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10">
-          <h3 data-i18n="feat_2_title" class="text-base font-bold mb-1">Windows Explorer Integration</h3>
+          <h3 data-i18n="feat_2_title" class="text-base font-bold mb-1">Windows Explorer Integration &amp; Archive Preview</h3>
           <p data-i18n-html="feat_2_desc" class="text-sm text-zinc-600 dark:text-zinc-400">Double-click <code class="font-mono text-xs">.nxc</code> to preview contents, or run compression directly from Windows Explorer without opening a terminal window.</p>
         </div>
       </div>
@@ -233,9 +233,25 @@ compressed 2238536 -&gt; 946482 bytes (3 chunks)
           <h3 class="text-lg font-bold">4. Abuse Prevention</h3>
           <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Fuzzing Pending</span>
         </div>
-        <p data-i18n-html="p4_desc" class="text-sm text-zinc-600 dark:text-zinc-400 mb-3">Archive traversal/symlink blocking, CLI <code class="font-mono text-xs">--allow-dir</code> sandboxing, Bearer auth with per-IP <code class="font-mono text-xs">429</code> throttling, and <code class="font-mono text-xs">NXC_AUDIT_LOG</code> JSONL. Continuous <code class="font-mono text-xs">cargo-fuzz</code> campaign pending for 1.0.</p>
+        <p data-i18n-html="p4_desc" class="text-sm text-zinc-600 dark:text-zinc-400 mb-3">Archive traversal/symlink blocking, CLI <code class="font-mono text-xs">--allow-dir</code> sandboxing, Bearer auth with per-IP <code class="font-mono text-xs">429</code> throttling, and <code class="font-mono text-xs">NXC_AUDIT_LOG</code> JSONL. Continuous fuzzing campaign pending for 1.0.</p>
         <div class="text-xs font-mono text-zinc-500">Rules: NG-04, NG-05, NG-08, NG-09, NG-12</div>
       </div>
+    </div>
+
+    <!-- Individual NG-01..NG-12 Rules -->
+    <div class="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+      <div class="p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10"><div class="flex justify-between items-center mb-1"><span class="font-mono font-bold text-brand dark:text-brand-light">NG-01</span><span class="text-green-700 dark:text-green-400 font-semibold">Implemented</span></div><strong>Source Protection</strong><p class="text-zinc-500 mt-0.5">Read-only source access; never auto-deleted.</p></div>
+      <div class="p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10"><div class="flex justify-between items-center mb-1"><span class="font-mono font-bold text-brand dark:text-brand-light">NG-02</span><span class="text-green-700 dark:text-green-400 font-semibold">Implemented</span></div><strong>No Silent Encryption</strong><p class="text-zinc-500 mt-0.5">No hidden encryption or unauthorized locking.</p></div>
+      <div class="p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10"><div class="flex justify-between items-center mb-1"><span class="font-mono font-bold text-brand dark:text-brand-light">NG-03</span><span class="text-green-700 dark:text-green-400 font-semibold">Implemented</span></div><strong>Safe Output</strong><p class="text-zinc-500 mt-0.5">Atomic temp-then-rename + <code class="font-mono">--force</code> guard.</p></div>
+      <div class="p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10"><div class="flex justify-between items-center mb-1"><span class="font-mono font-bold text-brand dark:text-brand-light">NG-04</span><span class="text-green-700 dark:text-green-400 font-semibold">Implemented</span></div><strong>Path Restriction</strong><p class="text-zinc-500 mt-0.5">Blocks <code class="font-mono">../</code> &amp; symlinks; CLI <code class="font-mono">--allow-dir</code> boundary.</p></div>
+      <div class="p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10"><div class="flex justify-between items-center mb-1"><span class="font-mono font-bold text-brand dark:text-brand-light">NG-05</span><span class="text-amber-700 dark:text-amber-400 font-semibold">Partial</span></div><strong>Explicit Authorization</strong><p class="text-zinc-500 mt-0.5">Service Bearer token &amp; CLI overwrite guard.</p></div>
+      <div class="p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10"><div class="flex justify-between items-center mb-1"><span class="font-mono font-bold text-brand dark:text-brand-light">NG-06</span><span class="text-green-700 dark:text-green-400 font-semibold">Implemented</span></div><strong>Integrity Verification</strong><p class="text-zinc-500 mt-0.5">CRC32C, END record, BLAKE3, <code class="font-mono">nxc test</code>.</p></div>
+      <div class="p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10"><div class="flex justify-between items-center mb-1"><span class="font-mono font-bold text-brand dark:text-brand-light">NG-07</span><span class="text-green-700 dark:text-green-400 font-semibold">Implemented</span></div><strong>Resource Limits</strong><p class="text-zinc-500 mt-0.5">Bounded RAM, chunk size, workers, &amp; output.</p></div>
+      <div class="p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10"><div class="flex justify-between items-center mb-1"><span class="font-mono font-bold text-brand dark:text-brand-light">NG-08</span><span class="text-green-700 dark:text-green-400 font-semibold">Implemented</span></div><strong>Abuse Detection</strong><p class="text-zinc-500 mt-0.5">Per-IP <code class="font-mono">429</code> auth throttling, job &amp; conn caps.</p></div>
+      <div class="p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10"><div class="flex justify-between items-center mb-1"><span class="font-mono font-bold text-brand dark:text-brand-light">NG-09</span><span class="text-green-700 dark:text-green-400 font-semibold">Implemented</span></div><strong>Audit Trail</strong><p class="text-zinc-500 mt-0.5">JSONL security event log via <code class="font-mono">NXC_AUDIT_LOG</code>.</p></div>
+      <div class="p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10"><div class="flex justify-between items-center mb-1"><span class="font-mono font-bold text-brand dark:text-brand-light">NG-10</span><span class="text-amber-700 dark:text-amber-400 font-semibold">Ongoing</span></div><strong>Safe Decoder</strong><p class="text-zinc-500 mt-0.5">Bounds checked pre-alloc; fuzzing pending 1.0.</p></div>
+      <div class="p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10"><div class="flex justify-between items-center mb-1"><span class="font-mono font-bold text-brand dark:text-brand-light">NG-11</span><span class="text-green-700 dark:text-green-400 font-semibold">Implemented</span></div><strong>Failure Recovery</strong><p class="text-zinc-500 mt-0.5">Cleans up <code class="font-mono">.tmp</code> on error; source untouched.</p></div>
+      <div class="p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10"><div class="flex justify-between items-center mb-1"><span class="font-mono font-bold text-brand dark:text-brand-light">NG-12</span><span class="text-amber-700 dark:text-amber-400 font-semibold">Partial</span></div><strong>Secure Service</strong><p class="text-zinc-500 mt-0.5">Token auth, limits, isolated <code class="font-mono">work_dir</code>; TLS via proxy.</p></div>
     </div>
   </section>
 
@@ -343,11 +359,10 @@ compressed 2238536 -&gt; 946482 bytes (3 chunks)
 
     <!-- Quick Install Commands -->
     <div class="p-5 rounded-xl bg-[#121215] text-zinc-100 border border-white/10 font-mono text-xs leading-relaxed">
-      <div class="text-zinc-500 mb-2"># Build from source (Rust 1.85+) or run Docker container</div>
-      <div class="whitespace-pre-wrap break-words">cargo build --release --bin nxc --bin nxc-service
-docker build -f docker/Dockerfile -t nexacompress:latest .
-docker run -d -p 8080:8080 -e NXC_SERVICE_TOKEN="secret" -e NXC_AUDIT_LOG="/data/audit.jsonl" -v /srv/data:/data nexacompress:latest</div>
-      <div data-i18n="docker_note" class="mt-3 pt-3 border-t border-white/10 font-sans text-[11.5px] text-zinc-400">Security note: <code class="font-mono text-zinc-300">-v /srv/data:/data</code> exposes only that host directory to the non-root container; mount only the target backup path with least-privilege permissions.</div>
+      <div class="text-zinc-500 mb-2"># Linux standalone install &amp; hardened Docker service</div>
+      <div class="whitespace-pre-wrap break-words">tar -xzf nxc-linux-x86_64.tar.gz &amp;&amp; sudo install -m 755 nxc nxc-service /usr/local/bin/
+docker run -d -p 127.0.0.1:8080:8080 -e NXC_SERVICE_TOKEN="replace-with-secret" -e NXC_AUDIT_LOG="/data/audit.jsonl" -v /srv/data:/data nexacompress:latest</div>
+      <div data-i18n-html="docker_note" class="mt-3 pt-3 border-t border-white/10 font-sans text-[11.5px] text-zinc-400">Deployment &amp; security note: bind <code class="font-mono text-zinc-300">127.0.0.1:8080</code> behind a TLS reverse proxy, always set a strong <code class="font-mono text-zinc-300">NXC_SERVICE_TOKEN</code>, enable <code class="font-mono text-zinc-300">NXC_AUDIT_LOG</code>, and mount only the target backup directory (<code class="font-mono text-zinc-300">-v /srv/data:/data</code>) with least-privilege permissions. Developer source-build steps are in the <a href="https://github.com/frambudi75/NexaCompress#readme" target="_blank" rel="noopener" class="underline text-zinc-200">GitHub README</a>.</div>
     </div>
   </section>
 </main>
@@ -473,7 +488,7 @@ docker run -d -p 8080:8080 -e NXC_SERVICE_TOKEN="secret" -e NXC_AUDIT_LOG="/data
     en: {
       nav_overview: "Overview", nav_features: "Features", nav_bench: "Benchmarks", nav_downloads: "Downloads", nav_docs: "Documentation",
       hero_title: "Compression Engine. Built for Data Integrity.",
-      hero_lead: "A native lossless compression engine built with Rust, designed for efficient storage, controlled resource usage, and reliable data restoration.",
+      hero_lead: "A universal lossless compression engine for Windows, Linux, and Docker — engineered for storage efficiency, controlled resource usage, and byte-exact data restoration.",
       cta_download: "Download NexaCompress", cta_docs: "Explore Documentation", cta_github: "View GitHub",
       fact_1: '<strong class="text-zinc-900 dark:text-zinc-100">Byte-exact</strong> zero media re-encoding',
       fact_2: '<strong class="text-zinc-900 dark:text-zinc-100">12.16 MiB</strong> peak RAM (balanced)',
@@ -484,22 +499,22 @@ docker run -d -p 8080:8080 -e NXC_SERVICE_TOKEN="secret" -e NXC_AUDIT_LOG="/data
       feat_main_desc: 'Each chunk is evaluated through reversible transforms (<code class="font-mono text-xs">Delta</code>, <code class="font-mono text-xs">ByteShuffle</code>, <code class="font-mono text-xs">BitShuffle</code>) and native codecs (<code class="font-mono text-xs">RLE</code>, <code class="font-mono text-xs">NXC-LZ</code>, <code class="font-mono text-xs">Huffman</code>, <code class="font-mono text-xs">rANS</code>). Already-compressed media (<code class="font-mono text-xs">JPEG</code>, <code class="font-mono text-xs">MP4</code>, <code class="font-mono text-xs">PDF</code>) falls back to <code class="font-mono text-xs">RAW</code> with zero quality loss.',
       feat_1_title: "Bounded Streaming Pipeline",
       feat_1_desc: 'Enforced <code class="font-mono text-xs">--memory-limit</code>, <code class="font-mono text-xs">--workers</code>, and <code class="font-mono text-xs">low/normal/high</code> policies prevent OOM on large backups.',
-      feat_2_title: "Windows Explorer Integration",
+      feat_2_title: "Windows Explorer Integration & Archive Preview",
       feat_2_desc: 'Double-click <code class="font-mono text-xs">.nxc</code> to preview contents, or run compression directly from Windows Explorer without opening a terminal window.',
       guard_title: "NexaGuard — Security Controls for Data Integrity and Safe Processing",
       guard_sub: "Security controls designed to preserve data integrity, bound resource consumption, and reduce operational misuse.",
-      docker_note: "Security note: -v /srv/data:/data exposes only that host directory to the non-root container; mount only the target backup path with least-privilege permissions.",
+      docker_note: 'Deployment &amp; security note: bind <code class="font-mono text-zinc-300">127.0.0.1:8080</code> behind a TLS reverse proxy, always set a strong <code class="font-mono text-zinc-300">NXC_SERVICE_TOKEN</code>, enable <code class="font-mono text-zinc-300">NXC_AUDIT_LOG</code>, and mount only the target backup directory (<code class="font-mono text-zinc-300">-v /srv/data:/data</code>) with least-privilege permissions. Developer source-build steps are in the <a href="https://github.com/frambudi75/NexaCompress#readme" target="_blank" rel="noopener" class="underline text-zinc-200">GitHub README</a>.',
       p1_desc: 'CRC32C on every header, metadata, and chunk record; mandatory <code class="font-mono text-xs">END</code> trailer; optional <code class="font-mono text-xs">BLAKE3</code> digest verified by <code class="font-mono text-xs">nxc test</code>.',
       p2_desc: 'Sources open read-only and are never deleted. Outputs use <code class="font-mono text-xs">write_atomic</code> (<code class="font-mono text-xs">.tmp</code> + flush + rename) and CLI blocks overwrites without <code class="font-mono text-xs">--force</code>.',
       p3_desc: 'Bounds checked before memory allocation to reject decompression bombs. Hard limits on chunk size, total output, worker count, and service connections (<code class="font-mono text-xs">503</code>).',
-      p4_desc: 'Archive traversal/symlink blocking, CLI <code class="font-mono text-xs">--allow-dir</code> sandboxing, Bearer auth with per-IP <code class="font-mono text-xs">429</code> throttling, and <code class="font-mono text-xs">NXC_AUDIT_LOG</code> JSONL. Continuous <code class="font-mono text-xs">cargo-fuzz</code> campaign pending for 1.0.',
+      p4_desc: 'Archive traversal/symlink blocking, CLI <code class="font-mono text-xs">--allow-dir</code> sandboxing, Bearer auth with per-IP <code class="font-mono text-xs">429</code> throttling, and <code class="font-mono text-xs">NXC_AUDIT_LOG</code> JSONL. Continuous fuzzing campaign pending for 1.0.',
       bench_title: 'Actual numbers from <code class="font-mono text-2xl">nxc benchmark</code> (3 repetitions)',
       dl_title: "Release v0.9.0 RC artifacts & SHA-256 checksums"
     },
     id: {
       nav_overview: "Ringkasan", nav_features: "Fitur", nav_bench: "Benchmark", nav_downloads: "Unduhan", nav_docs: "Dokumentasi",
       hero_title: "Engine Kompresi. Dibangun untuk Integritas Data.",
-      hero_lead: "Engine kompresi lossless native berbahasa Rust, dirancang untuk efisiensi storage, penggunaan resource terkendali, dan pemulihan data yang andal.",
+      hero_lead: "Engine kompresi lossless untuk efisiensi penyimpanan, penggunaan resource yang terkontrol, dan pemulihan data secara identik.",
       cta_download: "Download NexaCompress", cta_docs: "Baca Dokumentasi", cta_github: "Lihat GitHub",
       fact_1: '<strong class="text-zinc-900 dark:text-zinc-100">Byte-exact</strong> tanpa re-encoding media',
       fact_2: '<strong class="text-zinc-900 dark:text-zinc-100">12.16 MiB</strong> peak RAM (balanced)',
@@ -510,15 +525,15 @@ docker run -d -p 8080:8080 -e NXC_SERVICE_TOKEN="secret" -e NXC_AUDIT_LOG="/data
       feat_main_desc: 'Setiap chunk dievaluasi lewat transformasi reversibel (<code class="font-mono text-xs">Delta</code>, <code class="font-mono text-xs">ByteShuffle</code>, <code class="font-mono text-xs">BitShuffle</code>) dan codec native (<code class="font-mono text-xs">RLE</code>, <code class="font-mono text-xs">NXC-LZ</code>, <code class="font-mono text-xs">Huffman</code>, <code class="font-mono text-xs">rANS</code>). Media terkompresi (<code class="font-mono text-xs">JPEG</code>, <code class="font-mono text-xs">MP4</code>, <code class="font-mono text-xs">PDF</code>) otomatis fallback ke <code class="font-mono text-xs">RAW</code>.',
       feat_1_title: "Pipeline Streaming Terbatas",
       feat_1_desc: 'Batas keras <code class="font-mono text-xs">--memory-limit</code>, <code class="font-mono text-xs">--workers</code>, dan kebijakan <code class="font-mono text-xs">low/normal/high</code> mencegah OOM saat backup besar.',
-      feat_2_title: "Windows Explorer Integration",
+      feat_2_title: "Windows Explorer Integration & Archive Preview",
       feat_2_desc: 'Klik 2x <code class="font-mono text-xs">.nxc</code> untuk lihat isi arsip, atau jalankan kompresi langsung dari Windows Explorer tanpa membuka jendela terminal.',
       guard_title: "NexaGuard — Kontrol Keamanan untuk Integritas Data & Proses Aman",
       guard_sub: "Lapisan kontrol keamanan NexaCompress yang dirancang untuk menjaga integritas data, membatasi penggunaan resource, dan mengurangi risiko penyalahgunaan proses.",
-      docker_note: "Catatan izin: -v /srv/data:/data hanya membuka akses folder tersebut ke container non-root; mount hanya folder backup yang dibutuhkan dengan izin minimal.",
+      docker_note: 'Catatan deploy &amp; keamanan: bind ke <code class="font-mono text-zinc-300">127.0.0.1:8080</code> di balik reverse proxy TLS, wajib set <code class="font-mono text-zinc-300">NXC_SERVICE_TOKEN</code> yang kuat, aktifkan <code class="font-mono text-zinc-300">NXC_AUDIT_LOG</code>, dan mount hanya direktori backup (<code class="font-mono text-zinc-300">-v /srv/data:/data</code>) dengan izin minimal. Panduan build developer ada di <a href="https://github.com/frambudi75/NexaCompress#readme" target="_blank" rel="noopener" class="underline text-zinc-200">README GitHub</a>.',
       p1_desc: 'CRC32C di setiap header, metadata, dan chunk; mandatory <code class="font-mono text-xs">END</code> trailer; digest <code class="font-mono text-xs">BLAKE3</code> terverifikasi lewat <code class="font-mono text-xs">nxc test</code>.',
       p2_desc: 'Sumber dibuka read-only dan tidak pernah dihapus. Output memakai <code class="font-mono text-xs">write_atomic</code> dan CLI menolak overwrite tanpa <code class="font-mono text-xs">--force</code>.',
       p3_desc: 'Batas dicek sebelum alokasi memori untuk menolak decompression bomb. Batas keras ukuran chunk, total output, worker, dan koneksi (<code class="font-mono text-xs">503</code>).',
-      p4_desc: 'Blokir traversal/symlink, sandbox <code class="font-mono text-xs">--allow-dir</code> CLI, Bearer auth dengan throttling IP (<code class="font-mono text-xs">429</code>), dan <code class="font-mono text-xs">NXC_AUDIT_LOG</code> JSONL. Kampanye <code class="font-mono text-xs">cargo-fuzz</code> menyusul untuk 1.0.',
+      p4_desc: 'Blokir traversal/symlink, sandbox <code class="font-mono text-xs">--allow-dir</code> CLI, Bearer auth dengan throttling IP (<code class="font-mono text-xs">429</code>), dan <code class="font-mono text-xs">NXC_AUDIT_LOG</code> JSONL. Kampanye fuzzing berkelanjutan menyusul untuk 1.0.',
       bench_title: 'Angka aktual dari <code class="font-mono text-2xl">nxc benchmark</code> (3 repetisi)',
       dl_title: "Artefak rilis v0.9.0 RC & checksum SHA-256"
     }
