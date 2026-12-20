@@ -21,12 +21,18 @@ fn main() -> ExitCode {
         .ok()
         .filter(|s| !s.is_empty())
         .map(PathBuf::from);
+    let max_memory_bytes = std::env::var("NXC_MAX_MEMORY_MB")
+        .ok()
+        .and_then(|s| s.parse::<u64>().ok())
+        .map(|mb| mb.saturating_mul(1024 * 1024))
+        .unwrap_or(512 * 1024 * 1024);
 
     let config = ServiceConfig {
         auth_token,
         token_policies,
         work_dir,
         audit_log_path,
+        max_memory_bytes,
         ..ServiceConfig::default()
     };
 

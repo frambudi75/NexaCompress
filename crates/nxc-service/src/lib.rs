@@ -53,6 +53,8 @@ pub struct ServiceConfig {
     pub max_jobs_per_user: usize,
     /// Maximum concurrent HTTP connections before returning `503`.
     pub max_connections: usize,
+    /// Global in-flight memory budget in bytes for queued/running jobs (`0` = unbounded).
+    pub max_memory_bytes: u64,
     /// Retention duration for completed/failed/cancelled job artifacts.
     pub job_ttl: Duration,
     /// Consecutive failed auth attempts per IP before temporary `429` throttling.
@@ -77,6 +79,7 @@ impl Default for ServiceConfig {
             max_jobs: 16,
             max_jobs_per_user: 8,
             max_connections: 64,
+            max_memory_bytes: 512 * 1024 * 1024,
             job_ttl: Duration::from_secs(900),
             max_auth_failures: 5,
             auth_ban_duration: Duration::from_secs(60),
@@ -135,6 +138,7 @@ pub struct ServiceState {
     auth_failures: Mutex<HashMap<IpAddr, (usize, Instant)>>,
     audit_lock: Mutex<()>,
     active_connections: AtomicUsize,
+    reserved_memory: AtomicU64,
     metrics: Metrics,
 }
 
@@ -143,6 +147,7 @@ impl ServiceState {
     pub fn new(mut config: ServiceConfig) -> std::io::Result<Arc<Self>> {
         config.limits.max_total_output = Some(config.max_decompressed_bytes);
         fs::create_dir_all(&config.work_dir)?;
+        cleanup_stale_tmp(&config.work_dir);
         if let Some(parent) = config.audit_log_path.as_deref().and_then(|p| p.parent()) {
             if !parent.as_os_str().is_empty() {
                 fs::create_dir_all(parent)?;
@@ -154,8 +159,37 @@ impl ServiceState {
             auth_failures: Mutex::new(HashMap::new()),
             audit_lock: Mutex::new(()),
             active_connections: AtomicUsize::new(0),
+            reserved_memory: AtomicU64::new(0),
             metrics: Metrics::default(),
         }))
+    }
+}
+
+/// Removes stale `*.tmp` files left behind in `work_dir` (and immediate job subdirs) after a crash.
+fn cleanup_stale_tmp(dir: &std::path::Path) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let p = entry.path();
+        if p.is_dir() {
+            cleanup_stale_tmp(&p);
+        } else if p.extension().and_then(|e| e.to_str()) == Some("tmp") {
+            let _ = fs::remove_file(p);
+        }
+    }
+}
+
+struct MemoryGuard {
+    state: Arc<ServiceState>,
+    bytes: u64,
+}
+
+impl Drop for MemoryGuard {
+    fn drop(&mut self) {
+        if self.bytes > 0 {
+            self.state.reserved_memory.fetch_sub(self.bytes, Ordering::Relaxed);
+        }
     }
 }
 
@@ -428,6 +462,36 @@ fn handle_submit_job<R: Read>(
         }
     }
 
+    let need_mem = content_len as u64;
+    if state.config.max_memory_bytes > 0 && need_mem > 0 {
+        let mut cur = state.reserved_memory.load(Ordering::Relaxed);
+        loop {
+            if cur.saturating_add(need_mem) > state.config.max_memory_bytes {
+                state.metrics.rejected_total.fetch_add(1, Ordering::Relaxed);
+                audit_event(state, "memory_budget_exhausted", owner, "/api/v1/jobs");
+                return write_json_with_header(
+                    &mut stream,
+                    503,
+                    "Retry-After: 5",
+                    r#"{"error":"memory budget exhausted"}"#,
+                );
+            }
+            match state.reserved_memory.compare_exchange_weak(
+                cur,
+                cur + need_mem,
+                Ordering::AcqRel,
+                Ordering::Relaxed,
+            ) {
+                Ok(_) => break,
+                Err(next) => cur = next,
+            }
+        }
+    }
+    let _mem_guard = MemoryGuard {
+        state: Arc::clone(state),
+        bytes: need_mem,
+    };
+
     let mut input = vec![0u8; content_len];
     if reader.read_exact(&mut input).is_err() {
         return write_json(&mut stream, 400, r#"{"error":"incomplete body"}"#);
@@ -463,7 +527,9 @@ fn handle_submit_job<R: Read>(
 
     let st = Arc::clone(state);
     let job_id = id.clone();
+    let mem_guard = _mem_guard;
     thread::spawn(move || {
+        let _mem_guard = mem_guard;
         {
             let mut jobs = st.jobs.lock().unwrap();
             if let Some(j) = jobs.get_mut(&job_id) {
@@ -820,4 +886,37 @@ fn write_response(
     stream.write_all(header.as_bytes())?;
     stream.write_all(body)?;
     stream.flush()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn startup_cleans_stale_tmp_and_memory_guard_releases() {
+        let dir = std::env::temp_dir().join("nxc-service-test-092");
+        let sub = dir.join("job123");
+        let _ = fs::create_dir_all(&sub);
+        let stale = sub.join("output.tmp");
+        fs::write(&stale, b"partial").unwrap();
+
+        let state = ServiceState::new(ServiceConfig {
+            work_dir: dir.clone(),
+            max_memory_bytes: 1024,
+            ..ServiceConfig::default()
+        })
+        .unwrap();
+        assert!(!stale.exists(), "stale .tmp should be removed on startup");
+
+        state.reserved_memory.store(1024, Ordering::Relaxed);
+        {
+            let _g = MemoryGuard {
+                state: Arc::clone(&state),
+                bytes: 512,
+            };
+            assert_eq!(state.reserved_memory.load(Ordering::Relaxed), 1024);
+        }
+        assert_eq!(state.reserved_memory.load(Ordering::Relaxed), 512);
+        let _ = fs::remove_dir_all(&dir);
+    }
 }
