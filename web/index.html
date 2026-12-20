@@ -82,7 +82,7 @@
       <div class="mt-6 pt-5 border-t border-zinc-900/10 dark:border-white/10 flex flex-wrap gap-x-6 gap-y-2 text-[13px] text-zinc-600 dark:text-zinc-400">
         <div data-i18n-html="fact_1"><strong class="text-zinc-900 dark:text-zinc-100">Byte-exact</strong> zero media re-encoding</div>
         <div data-i18n-html="fact_2"><strong class="text-zinc-900 dark:text-zinc-100">12.16 MiB</strong> peak RAM (balanced)</div>
-        <div data-i18n-html="fact_3"><strong class="text-zinc-900 dark:text-zinc-100">35/35</strong> workspace tests passing</div>
+        <div data-i18n-html="fact_3"><strong class="text-zinc-900 dark:text-zinc-100">36/36</strong> workspace tests passing</div>
       </div>
     </div>
 
@@ -244,14 +244,14 @@ compressed 2238536 -&gt; 946482 bytes (3 chunks)
       <div class="p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10"><div class="flex justify-between items-center mb-1"><span class="font-mono font-bold text-brand dark:text-brand-light">NG-02</span><span class="text-green-700 dark:text-green-400 font-semibold">Implemented</span></div><strong>No Silent Encryption</strong><p class="text-zinc-500 mt-0.5">No hidden encryption or unauthorized locking.</p></div>
       <div class="p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10"><div class="flex justify-between items-center mb-1"><span class="font-mono font-bold text-brand dark:text-brand-light">NG-03</span><span class="text-green-700 dark:text-green-400 font-semibold">Implemented</span></div><strong>Safe Output</strong><p class="text-zinc-500 mt-0.5">Atomic temp-then-rename + <code class="font-mono">--force</code> guard.</p></div>
       <div class="p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10"><div class="flex justify-between items-center mb-1"><span class="font-mono font-bold text-brand dark:text-brand-light">NG-04</span><span class="text-green-700 dark:text-green-400 font-semibold">Implemented</span></div><strong>Path Restriction</strong><p class="text-zinc-500 mt-0.5">Blocks <code class="font-mono">../</code> &amp; symlinks; CLI <code class="font-mono">--allow-dir</code> boundary.</p></div>
-      <div class="p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10"><div class="flex justify-between items-center mb-1"><span class="font-mono font-bold text-brand dark:text-brand-light">NG-05</span><span class="text-amber-700 dark:text-amber-400 font-semibold">Partial</span></div><strong>Explicit Authorization</strong><p class="text-zinc-500 mt-0.5">Service Bearer token &amp; CLI overwrite guard.</p></div>
+      <div class="p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10"><div class="flex justify-between items-center mb-1"><span class="font-mono font-bold text-brand dark:text-brand-light">NG-05</span><span class="text-green-700 dark:text-green-400 font-semibold">Implemented</span></div><strong>Explicit Authorization</strong><p class="text-zinc-500 mt-0.5">Per-user ReadOnly/ReadWrite roles (<code class="font-mono">403</code>) &amp; <code class="font-mono">--force</code> guard.</p></div>
       <div class="p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10"><div class="flex justify-between items-center mb-1"><span class="font-mono font-bold text-brand dark:text-brand-light">NG-06</span><span class="text-green-700 dark:text-green-400 font-semibold">Implemented</span></div><strong>Integrity Verification</strong><p class="text-zinc-500 mt-0.5">CRC32C, END record, BLAKE3, <code class="font-mono">nxc test</code>.</p></div>
       <div class="p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10"><div class="flex justify-between items-center mb-1"><span class="font-mono font-bold text-brand dark:text-brand-light">NG-07</span><span class="text-green-700 dark:text-green-400 font-semibold">Implemented</span></div><strong>Resource Limits</strong><p class="text-zinc-500 mt-0.5">Bounded RAM, chunk size, workers, &amp; output.</p></div>
       <div class="p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10"><div class="flex justify-between items-center mb-1"><span class="font-mono font-bold text-brand dark:text-brand-light">NG-08</span><span class="text-green-700 dark:text-green-400 font-semibold">Implemented</span></div><strong>Abuse Detection</strong><p class="text-zinc-500 mt-0.5">Per-IP <code class="font-mono">429</code> auth throttling, job &amp; conn caps.</p></div>
       <div class="p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10"><div class="flex justify-between items-center mb-1"><span class="font-mono font-bold text-brand dark:text-brand-light">NG-09</span><span class="text-green-700 dark:text-green-400 font-semibold">Implemented</span></div><strong>Audit Trail</strong><p class="text-zinc-500 mt-0.5">JSONL security event log via <code class="font-mono">NXC_AUDIT_LOG</code>.</p></div>
       <div class="p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10"><div class="flex justify-between items-center mb-1"><span class="font-mono font-bold text-brand dark:text-brand-light">NG-10</span><span class="text-amber-700 dark:text-amber-400 font-semibold">Ongoing</span></div><strong>Safe Decoder</strong><p class="text-zinc-500 mt-0.5">Bounds checked pre-alloc; fuzzing pending 1.0.</p></div>
       <div class="p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10"><div class="flex justify-between items-center mb-1"><span class="font-mono font-bold text-brand dark:text-brand-light">NG-11</span><span class="text-green-700 dark:text-green-400 font-semibold">Implemented</span></div><strong>Failure Recovery</strong><p class="text-zinc-500 mt-0.5">Cleans up <code class="font-mono">.tmp</code> on error; source untouched.</p></div>
-      <div class="p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10"><div class="flex justify-between items-center mb-1"><span class="font-mono font-bold text-brand dark:text-brand-light">NG-12</span><span class="text-amber-700 dark:text-amber-400 font-semibold">Partial</span></div><strong>Secure Service</strong><p class="text-zinc-500 mt-0.5">Token auth, limits, isolated <code class="font-mono">work_dir</code>; TLS via proxy.</p></div>
+      <div class="p-3.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-900/10 dark:border-white/10"><div class="flex justify-between items-center mb-1"><span class="font-mono font-bold text-brand dark:text-brand-light">NG-12</span><span class="text-green-700 dark:text-green-400 font-semibold">Implemented</span></div><strong>Secure Service</strong><p class="text-zinc-500 mt-0.5">Per-user RBAC, job isolation, quotas, <code class="font-mono">work_dir</code>; TLS via proxy.</p></div>
     </div>
   </section>
 
@@ -324,11 +324,11 @@ compressed 2238536 -&gt; 946482 bytes (3 chunks)
         <div>
           <div class="text-xs font-mono text-brand dark:text-brand-light font-semibold mb-1">Windows 10/11 (x64)</div>
           <h3 class="font-bold text-base mb-1">NexaCompress-Setup.exe</h3>
-          <p class="text-xs text-zinc-500 mb-3">NSIS Installer &middot; 4,590,571 bytes &middot; Includes CLI, GUI, Service, &amp; Explorer Menu</p>
+          <p class="text-xs text-zinc-500 mb-3">NSIS Installer &middot; 4,594,522 bytes &middot; Includes CLI, GUI, Service, &amp; Explorer Menu</p>
         </div>
         <div class="bg-[#121215] text-zinc-300 rounded-lg p-2.5 font-mono text-[11px] break-all">
-          <div class="flex items-center justify-between text-zinc-500 mb-1"><span>SHA-256</span><button class="copy-btn text-zinc-200 hover:text-brand" type="button" data-copy="8DE7F117C36B1365A549F1E802FC4527B140C773533EAA41230284E3A1E2919C">Copy</button></div>
-          8DE7F117C36B1365A549F1E802FC4527B140C773533EAA41230284E3A1E2919C
+          <div class="flex items-center justify-between text-zinc-500 mb-1"><span>SHA-256</span><button class="copy-btn text-zinc-200 hover:text-brand" type="button" data-copy="64039F600D4A683FCF5FA2308237980A0B946D8F4CD52A29828695A9130EC317">Copy</button></div>
+          64039F600D4A683FCF5FA2308237980A0B946D8F4CD52A29828695A9130EC317
         </div>
       </div>
 
@@ -492,7 +492,7 @@ docker run -d -p 127.0.0.1:8080:8080 -e NXC_SERVICE_TOKEN="replace-with-secret" 
       cta_download: "Download NexaCompress", cta_docs: "Explore Documentation", cta_github: "View GitHub",
       fact_1: '<strong class="text-zinc-900 dark:text-zinc-100">Byte-exact</strong> zero media re-encoding',
       fact_2: '<strong class="text-zinc-900 dark:text-zinc-100">12.16 MiB</strong> peak RAM (balanced)',
-      fact_3: '<strong class="text-zinc-900 dark:text-zinc-100">35/35</strong> workspace tests passing',
+      fact_3: '<strong class="text-zinc-900 dark:text-zinc-100">36/36</strong> workspace tests passing',
       arch_kicker: "Architecture & Pipeline",
       arch_title: "One shared core across Library, CLI, Service, and Desktop",
       feat_main_title: "Per-Chunk Transforms, Native Codecs, and RAW Fallback",
@@ -518,7 +518,7 @@ docker run -d -p 127.0.0.1:8080:8080 -e NXC_SERVICE_TOKEN="replace-with-secret" 
       cta_download: "Download NexaCompress", cta_docs: "Baca Dokumentasi", cta_github: "Lihat GitHub",
       fact_1: '<strong class="text-zinc-900 dark:text-zinc-100">Byte-exact</strong> tanpa re-encoding media',
       fact_2: '<strong class="text-zinc-900 dark:text-zinc-100">12.16 MiB</strong> peak RAM (balanced)',
-      fact_3: '<strong class="text-zinc-900 dark:text-zinc-100">35/35</strong> test workspace lulus',
+      fact_3: '<strong class="text-zinc-900 dark:text-zinc-100">36/36</strong> test workspace lulus',
       arch_kicker: "Arsitektur & Pipeline",
       arch_title: "Satu core bersama untuk Library, CLI, Service, dan Desktop",
       feat_main_title: "Transformasi per Chunk, Codec Native, dan RAW Fallback",

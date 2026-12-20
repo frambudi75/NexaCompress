@@ -114,12 +114,12 @@ NexaGuard is the cross-component security baseline spanning `nxc-core`, `nxc-for
 | `NG-02` | No Silent Encryption | Implemented: no encryption exists; sealed mode is deferred after `1.0.0` |
 | `NG-03` | Safe Output | Implemented: `write_atomic` (`.tmp` + rename); CLI blocks overwriting existing outputs unless `--force` is passed |
 | `NG-04` | Path Restriction | Implemented: archive extraction blocks `..`, `:`, `/`, symlinks (`sanitize_rel_path`); CLI enforces `--allow-dir <DIR>` boundaries |
-| `NG-05` | Explicit Authorization | Partial: `nxc-service` requires Bearer token (`NXC_SERVICE_TOKEN`); CLI requires `--force` to overwrite existing outputs |
+| `NG-05` | Explicit Authorization | Implemented: `nxc-service` enforces Bearer auth + `ReadOnly`/`ReadWrite` roles (`403`); CLI requires `--force` to overwrite existing outputs |
 | `NG-06` | Integrity Verification | Implemented: CRC32C per record, mandatory `END` record, optional BLAKE3 digest, `nxc test` |
 | `NG-07` | Resource Limits | Implemented: `Limits` (`max_chunk_size`, `max_total_output`, `memory_budget`, `max_workers`), checked arithmetic |
 | `NG-08` | Abuse Detection | Implemented (`nxc-service`): `429` job quota, `503` connection cap, and per-IP `max_auth_failures` cooldown (`429`) |
 | `NG-09` | Audit Trail | Implemented (`nxc-service`): JSONL security audit log via `NXC_AUDIT_LOG` (records rejections/throttling without tokens or payloads) |
 | `NG-10` | Safe Decoder | Implemented: bounds checked before allocation, `#![forbid(unsafe_code)]` in core/format/codec |
 | `NG-11` | Failure Recovery | Implemented: `.tmp` files are removed on error/cancel; source files stay untouched |
-| `NG-12` | Secure Service | Implemented: Bearer auth (`constant_time_eq`), auth throttling, `max_sync_bytes`, `max_async_bytes`, `job_ttl`, isolated `work_dir` |
+| `NG-12` | Secure Service | Implemented: per-user Bearer RBAC (`constant_time_eq`), cross-user job isolation (`403`), per-user & global job quotas (`429`), auth throttling, `max_sync_bytes`/`max_async_bytes`, `job_ttl`, isolated `work_dir` (TLS via reverse proxy) |
 

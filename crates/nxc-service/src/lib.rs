@@ -12,11 +12,33 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use nexacompress::{CancelToken, Compressor, Error, Limits, Profile};
 
+/// Access role assigned to a service Bearer token.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TokenRole {
+    /// Can check health/metrics, decompress, and read own jobs.
+    ReadOnly,
+    /// Full access including compress, job submission, and job deletion.
+    ReadWrite,
+}
+
+/// Per-user Bearer token policy for `nxc-service`.
+#[derive(Debug, Clone)]
+pub struct TokenPolicy {
+    /// Logical caller identity used for job ownership and audit logs.
+    pub user_id: String,
+    /// Secret Bearer token.
+    pub token: String,
+    /// Role granted to this token.
+    pub role: TokenRole,
+}
+
 /// Hard server configuration and resource ceilings.
 #[derive(Debug, Clone)]
 pub struct ServiceConfig {
-    /// Bearer token required on all endpoints except `/api/v1/health`.
+    /// Legacy single Bearer token (treated as `default` with [`TokenRole::ReadWrite`]).
     pub auth_token: String,
+    /// Optional per-user Bearer token policies (checked alongside `auth_token`).
+    pub token_policies: Vec<TokenPolicy>,
     /// Isolated base directory for temporary job artifacts.
     pub work_dir: PathBuf,
     /// Hard maximum request body for synchronous `/compress` and `/decompress`.
@@ -27,6 +49,8 @@ pub struct ServiceConfig {
     pub max_decompressed_bytes: u64,
     /// Maximum number of active + queued jobs before returning `429`.
     pub max_jobs: usize,
+    /// Maximum active + queued jobs per user before returning `429`.
+    pub max_jobs_per_user: usize,
     /// Maximum concurrent HTTP connections before returning `503`.
     pub max_connections: usize,
     /// Retention duration for completed/failed/cancelled job artifacts.
@@ -45,11 +69,13 @@ impl Default for ServiceConfig {
     fn default() -> Self {
         Self {
             auth_token: String::new(),
+            token_policies: Vec::new(),
             work_dir: std::env::temp_dir().join("nxc-service"),
             max_sync_bytes: 8 * 1024 * 1024,
             max_async_bytes: 64 * 1024 * 1024,
             max_decompressed_bytes: 64 * 1024 * 1024,
             max_jobs: 16,
+            max_jobs_per_user: 8,
             max_connections: 64,
             job_ttl: Duration::from_secs(900),
             max_auth_failures: 5,
@@ -85,6 +111,7 @@ impl JobStatus {
 }
 
 struct JobRecord {
+    owner: String,
     status: JobStatus,
     cancel: CancelToken,
     dir: PathBuf,
@@ -220,12 +247,12 @@ fn handle_connection(mut stream: TcpStream, state: &Arc<ServiceState>) -> std::i
         );
     }
 
-    if !authorized(&state.config.auth_token, headers.get("authorization")) {
+    let Some(principal) = authenticate(&state.config, headers.get("authorization")) else {
         state.metrics.rejected_total.fetch_add(1, Ordering::Relaxed);
         record_auth_failure(state, peer_ip);
         audit_event(state, "auth_failed", &peer_label, path);
         return write_json(&mut stream, 401, r#"{"error":"unauthorized"}"#);
-    }
+    };
     clear_auth_failures(state, peer_ip);
 
     if method == "GET" && path == "/api/v1/metrics" {
@@ -258,6 +285,11 @@ fn handle_connection(mut stream: TcpStream, state: &Arc<ServiceState>) -> std::i
 
     match (method, path) {
         ("POST", "/api/v1/compress") => {
+            if principal.role != TokenRole::ReadWrite {
+                state.metrics.rejected_total.fetch_add(1, Ordering::Relaxed);
+                audit_event(state, "forbidden", &principal.user_id, path);
+                return write_json(&mut stream, 403, r#"{"error":"forbidden"}"#);
+            }
             if content_len > state.config.max_sync_bytes {
                 state.metrics.rejected_total.fetch_add(1, Ordering::Relaxed);
                 return write_json(&mut stream, 413, r#"{"error":"payload too large"}"#);
@@ -318,18 +350,37 @@ fn handle_connection(mut stream: TcpStream, state: &Arc<ServiceState>) -> std::i
                 Err(err) => write_error(&mut stream, &err),
             }
         }
-        ("POST", "/api/v1/jobs") => handle_submit_job(stream, state, reader, content_len, query),
+        ("POST", "/api/v1/jobs") => {
+            if principal.role != TokenRole::ReadWrite {
+                state.metrics.rejected_total.fetch_add(1, Ordering::Relaxed);
+                audit_event(state, "forbidden", &principal.user_id, path);
+                return write_json(&mut stream, 403, r#"{"error":"forbidden"}"#);
+            }
+            handle_submit_job(
+                stream,
+                state,
+                reader,
+                content_len,
+                query,
+                &principal.user_id,
+            )
+        }
         ("GET", p) if p.starts_with("/api/v1/jobs/") => {
             let rest = &p["/api/v1/jobs/".len()..];
             if let Some(id) = rest.strip_suffix("/result") {
-                handle_job_result(stream, state, id)
+                handle_job_result(stream, state, id, &principal.user_id)
             } else {
-                handle_job_status(stream, state, rest)
+                handle_job_status(stream, state, rest, &principal.user_id)
             }
         }
         ("DELETE", p) if p.starts_with("/api/v1/jobs/") => {
+            if principal.role != TokenRole::ReadWrite {
+                state.metrics.rejected_total.fetch_add(1, Ordering::Relaxed);
+                audit_event(state, "forbidden", &principal.user_id, path);
+                return write_json(&mut stream, 403, r#"{"error":"forbidden"}"#);
+            }
             let id = &p["/api/v1/jobs/".len()..];
-            handle_job_delete(stream, state, id)
+            handle_job_delete(stream, state, id, &principal.user_id)
         }
         _ => write_json(&mut stream, 404, r#"{"error":"not found"}"#),
     }
@@ -341,6 +392,7 @@ fn handle_submit_job<R: Read>(
     mut reader: R,
     content_len: usize,
     query: &str,
+    owner: &str,
 ) -> std::io::Result<()> {
     if content_len > state.config.max_async_bytes {
         state.metrics.rejected_total.fetch_add(1, Ordering::Relaxed);
@@ -358,8 +410,15 @@ fn handle_submit_job<R: Read>(
             .values()
             .filter(|j| matches!(j.status, JobStatus::Queued | JobStatus::Running))
             .count();
-        if active >= state.config.max_jobs {
+        let user_active = jobs
+            .values()
+            .filter(|j| {
+                j.owner == owner && matches!(j.status, JobStatus::Queued | JobStatus::Running)
+            })
+            .count();
+        if active >= state.config.max_jobs || user_active >= state.config.max_jobs_per_user {
             state.metrics.rejected_total.fetch_add(1, Ordering::Relaxed);
+            audit_event(state, "quota_exhausted", owner, "/api/v1/jobs");
             return write_json_with_header(
                 &mut stream,
                 429,
@@ -391,6 +450,7 @@ fn handle_submit_job<R: Read>(
         jobs.insert(
             id.clone(),
             JobRecord {
+                owner: owner.to_string(),
                 status: JobStatus::Queued,
                 cancel: cancel.clone(),
                 dir: job_dir,
@@ -463,11 +523,17 @@ fn handle_job_status(
     mut stream: TcpStream,
     state: &Arc<ServiceState>,
     id: &str,
+    owner: &str,
 ) -> std::io::Result<()> {
     let jobs = state.jobs.lock().unwrap();
     let Some(job) = jobs.get(id) else {
         return write_json(&mut stream, 404, r#"{"error":"job not found"}"#);
     };
+    if job.owner != owner {
+        state.metrics.rejected_total.fetch_add(1, Ordering::Relaxed);
+        audit_event(state, "forbidden_job", owner, id);
+        return write_json(&mut stream, 403, r#"{"error":"forbidden"}"#);
+    }
     let err_json = job
         .error
         .as_ref()
@@ -484,12 +550,18 @@ fn handle_job_result(
     mut stream: TcpStream,
     state: &Arc<ServiceState>,
     id: &str,
+    owner: &str,
 ) -> std::io::Result<()> {
     let path = {
         let jobs = state.jobs.lock().unwrap();
         let Some(job) = jobs.get(id) else {
             return write_json(&mut stream, 404, r#"{"error":"job not found"}"#);
         };
+        if job.owner != owner {
+            state.metrics.rejected_total.fetch_add(1, Ordering::Relaxed);
+            audit_event(state, "forbidden_job", owner, id);
+            return write_json(&mut stream, 403, r#"{"error":"forbidden"}"#);
+        }
         if job.status != JobStatus::Completed {
             return write_json(&mut stream, 409, r#"{"error":"job not completed"}"#);
         }
@@ -503,11 +575,18 @@ fn handle_job_delete(
     mut stream: TcpStream,
     state: &Arc<ServiceState>,
     id: &str,
+    owner: &str,
 ) -> std::io::Result<()> {
     let mut jobs = state.jobs.lock().unwrap();
-    let Some(mut job) = jobs.remove(id) else {
+    let Some(existing) = jobs.get(id) else {
         return write_json(&mut stream, 404, r#"{"error":"job not found"}"#);
     };
+    if existing.owner != owner {
+        state.metrics.rejected_total.fetch_add(1, Ordering::Relaxed);
+        audit_event(state, "forbidden_job", owner, id);
+        return write_json(&mut stream, 403, r#"{"error":"forbidden"}"#);
+    }
+    let mut job = jobs.remove(id).unwrap();
     job.cancel.cancel();
     job.status = JobStatus::Cancelled;
     let _ = fs::remove_dir_all(&job.dir);
@@ -560,17 +639,30 @@ fn prune_expired_jobs(state: &Arc<ServiceState>) {
     });
 }
 
-fn authorized(expected_token: &str, header: Option<&String>) -> bool {
-    if expected_token.is_empty() {
-        return false;
+struct AuthPrincipal {
+    user_id: String,
+    role: TokenRole,
+}
+
+fn authenticate(config: &ServiceConfig, header: Option<&String>) -> Option<AuthPrincipal> {
+    let given = header?.strip_prefix("Bearer ")?;
+    for policy in &config.token_policies {
+        if !policy.token.is_empty() && constant_time_eq(policy.token.as_bytes(), given.as_bytes()) {
+            return Some(AuthPrincipal {
+                user_id: policy.user_id.clone(),
+                role: policy.role,
+            });
+        }
     }
-    let Some(val) = header else {
-        return false;
-    };
-    let Some(given) = val.strip_prefix("Bearer ") else {
-        return false;
-    };
-    constant_time_eq(expected_token.as_bytes(), given.as_bytes())
+    if !config.auth_token.is_empty()
+        && constant_time_eq(config.auth_token.as_bytes(), given.as_bytes())
+    {
+        return Some(AuthPrincipal {
+            user_id: "default".to_string(),
+            role: TokenRole::ReadWrite,
+        });
+    }
+    None
 }
 
 fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
@@ -713,6 +805,7 @@ fn write_response(
         202 => "Accepted",
         400 => "Bad Request",
         401 => "Unauthorized",
+        403 => "Forbidden",
         404 => "Not Found",
         409 => "Conflict",
         413 => "Payload Too Large",

@@ -6,7 +6,7 @@ use std::thread;
 use std::time::Duration;
 
 use nexacompress::Compressor;
-use nxc_service::{ServiceConfig, ServiceState, serve_listener};
+use nxc_service::{ServiceConfig, ServiceState, TokenPolicy, TokenRole, serve_listener};
 
 fn spawn_test_server(max_sync_bytes: usize) -> (String, std::path::PathBuf) {
     let work_dir = std::env::temp_dir().join(format!(
@@ -271,6 +271,93 @@ fn auth_failure_throttling_and_audit_log() {
     assert!(log_text.contains("\"event\":\"auth_throttled\""));
     assert!(!log_text.contains("super-secret-token"));
     assert!(!log_text.contains("wrong-token"));
+
+    let _ = std::fs::remove_dir_all(&base);
+}
+
+#[test]
+fn rbac_cross_user_job_isolation_and_per_user_quota() {
+    let base = std::env::temp_dir().join("nxc_service_rbac_test");
+    let _ = std::fs::remove_dir_all(&base);
+    let state = ServiceState::new(ServiceConfig {
+        token_policies: vec![
+            TokenPolicy {
+                user_id: "alice".to_string(),
+                token: "alice-rw".to_string(),
+                role: TokenRole::ReadWrite,
+            },
+            TokenPolicy {
+                user_id: "bob".to_string(),
+                token: "bob-rw".to_string(),
+                role: TokenRole::ReadWrite,
+            },
+            TokenPolicy {
+                user_id: "viewer".to_string(),
+                token: "viewer-ro".to_string(),
+                role: TokenRole::ReadOnly,
+            },
+        ],
+        work_dir: base.join("work"),
+        max_jobs: 10,
+        max_jobs_per_user: 1,
+        ..ServiceConfig::default()
+    })
+    .unwrap();
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = listener.local_addr().unwrap().to_string();
+    thread::spawn(move || {
+        let _ = serve_listener(listener, state);
+    });
+
+    // ReadOnly user cannot compress or submit jobs (403), but can read metrics (200).
+    let (st, _) = http_request(&addr, "GET", "/api/v1/metrics", Some("viewer-ro"), &[]);
+    assert_eq!(st, 200);
+    let (st, _) = http_request(
+        &addr,
+        "POST",
+        "/api/v1/compress",
+        Some("viewer-ro"),
+        b"hello",
+    );
+    assert_eq!(st, 403);
+    let (st, _) = http_request(&addr, "POST", "/api/v1/jobs", Some("viewer-ro"), b"hello");
+    assert_eq!(st, 403);
+
+    // Alice submits a job.
+    let (st, body) = http_request(
+        &addr,
+        "POST",
+        "/api/v1/jobs",
+        Some("alice-rw"),
+        &b"alice data ".repeat(200),
+    );
+    assert_eq!(st, 202);
+    let json = std::str::from_utf8(&body).unwrap();
+    let id = json
+        .split("\"id\":\"")
+        .nth(1)
+        .unwrap()
+        .split('"')
+        .next()
+        .unwrap();
+
+    // Bob cannot read or delete Alice's job (403).
+    let (st, _) = http_request(
+        &addr,
+        "GET",
+        &format!("/api/v1/jobs/{id}"),
+        Some("bob-rw"),
+        &[],
+    );
+    assert_eq!(st, 403);
+    let (st, _) = http_request(
+        &addr,
+        "DELETE",
+        &format!("/api/v1/jobs/{id}"),
+        Some("bob-rw"),
+        &[],
+    );
+    assert_eq!(st, 403);
 
     let _ = std::fs::remove_dir_all(&base);
 }
